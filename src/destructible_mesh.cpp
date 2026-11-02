@@ -7,10 +7,8 @@
 
 void DestructibleMesh::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("update_cut", "plane_position", "plane_normal"), &DestructibleMesh::update_cut);
-
-	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::VECTOR3, "plane_position"), "set_plane_position", "get_plane_position");
-	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::VECTOR3, "plane_normal"), "set_plane_normal", "get_plane_normal");
 }
+
 void DestructibleMesh::_ready() {
 	MeshInstance3D::_ready();
 	bool meshLoaded = MeshUtils::to_igl_mesh(get_mesh(), original_V, original_F);
