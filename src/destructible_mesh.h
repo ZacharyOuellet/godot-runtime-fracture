@@ -14,8 +14,14 @@ private:
 	Eigen::MatrixX3d V;
 	Eigen::MatrixX3i F;
 
+	bool initialized = false;
+
+	void init_mesh();
+	void display_mesh();
+
 protected:
 	static void _bind_methods();
+	void _notification(int p_what);
 
 public:
 	DestructibleMesh() = default;
@@ -23,6 +29,4 @@ public:
 	virtual void _ready() override;
 
 	virtual void update_cut(const godot::Vector3 &p_plane_position, const godot::Vector3 &p_plane_normal);
-
-	void display_mesh();
 };

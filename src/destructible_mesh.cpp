@@ -20,6 +20,29 @@ void DestructibleMesh::_ready() {
 	display_mesh();
 }
 
+void DestructibleMesh::_notification(int p_what) {
+	switch (p_what) {
+		case NOTIFICATION_READY: {
+			init_mesh();
+		} break;
+	}
+}
+
+void DestructibleMesh::init_mesh() {
+	if (initialized) {
+		return;
+	}
+	initialized = true;
+
+	bool meshLoaded = MeshUtils::to_igl_mesh(get_mesh(), original_V, original_F);
+	if (!meshLoaded) {
+		MeshUtils::create_cube(original_V, original_F);
+	}
+	V = original_V;
+	F = original_F;
+	display_mesh();
+}
+
 void DestructibleMesh::update_cut(const godot::Vector3 &p_plane_position, const godot::Vector3 &p_plane_normal) {
 	// Position: full inverse (handles translation, rotation, and scale).
 	const godot::Transform3D global_xform = get_global_transform();
@@ -39,17 +62,5 @@ void DestructibleMesh::update_cut(const godot::Vector3 &p_plane_position, const 
 }
 
 void DestructibleMesh::display_mesh() {
-	godot::Ref<godot::ArrayMesh> fresh = MeshUtils::toArrayMesh(V, F);
-
-	if (display_array_mesh.is_null()) {
-		display_array_mesh = fresh;
-		set_mesh(display_array_mesh);
-		return;
-	}
-
-	display_array_mesh->clear_surfaces();
-	if (F.rows() > 0) {
-		display_array_mesh->add_surface_from_arrays(
-				godot::Mesh::PRIMITIVE_TRIANGLES, fresh->surface_get_arrays(0));
-	}
+	set_mesh(MeshUtils::toArrayMesh(V, F));
 }
