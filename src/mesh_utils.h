@@ -2,14 +2,22 @@
 #include "godot_cpp/classes/array_mesh.hpp"
 #include "godot_cpp/classes/mesh.hpp"
 #include "godot_cpp/classes/surface_tool.hpp"
+#include <godot_cpp/classes/rendering_server.hpp>
 
 #include <igl/per_face_normals.h>
 #include <igl/remove_duplicate_vertices.h>
 #include <Eigen/Dense>
 
+#include <algorithm>
+#include <array>
+#include <map>
+#include <vector>
+
 namespace MeshUtils {
 
 godot::Ref<godot::ArrayMesh> toArrayMesh(const Eigen::MatrixX3d &V, const Eigen::MatrixX3i &F) {
+	godot::RenderingServer::get_singleton()->set_debug_generate_wireframes(true);
+
 	Eigen::MatrixX3d N;
 	igl::per_face_normals(V, F, N);
 
@@ -105,5 +113,57 @@ bool to_igl_mesh(godot::Ref<godot::Mesh> mesh, Eigen::MatrixX3d &out_V, Eigen::M
 	Eigen::VectorXi SVI, SVJ;
 	igl::remove_duplicate_vertices(temp_V, temp_F, 1e-6, out_V, SVI, SVJ, out_F);
 	return true;
+}
+
+void cut_mesh_with_plane(
+		const Eigen::MatrixX3d &V, const Eigen::MatrixX3i &F,
+		const Eigen::RowVector3d &p,
+		const Eigen::RowVector3d &n,
+		Eigen::MatrixX3d &VO, Eigen::MatrixX3i &FO) {
+	const Eigen::VectorXd distance =
+			((V.rowwise() - p) * n.normalized().transpose()).eval();
+
+	std::vector<Eigen::RowVector3d> verts;
+	std::vector<int> remap(V.rows(), -1);
+	std::map<std::pair<int, int>, int> edge_cut;
+	std::vector<std::array<int, 3>> tris;
+
+	auto keep = [&](int i) -> int {
+		if (remap[i] < 0) {
+			remap[i] = (int)verts.size();
+			verts.push_back(V.row(i));
+		}
+		return remap[i];
+	};
+	auto cut = [&](int i, int j) -> int {
+		std::pair<int, int> key(std::min(i, j), std::max(i, j));
+		auto it = edge_cut.find(key);
+		if (it != edge_cut.end())
+			return it->second;
+		double t = distance[i] / (distance[i] - distance[j]);
+		verts.push_back(V.row(i) + t * (V.row(j) - V.row(i)));
+		return edge_cut[key] = (int)verts.size() - 1;
+	};
+
+	for (int f = 0; f < F.rows(); ++f) {
+		std::vector<int> poly; // Sutherland–Hodgman clip of one triangle
+		for (int k = 0; k < 3; ++k) {
+			int a = F(f, k), b = F(f, (k + 1) % 3);
+			bool ina = distance[a] >= 0, inb = distance[b] >= 0;
+			if (ina)
+				poly.push_back(keep(a));
+			if (ina != inb)
+				poly.push_back(cut(a, b));
+		}
+		for (size_t k = 1; k + 1 < poly.size(); ++k) // 0, 3 or 4 verts -> fan
+			tris.push_back({ poly[0], poly[k], poly[k + 1] });
+	}
+
+	VO.resize(verts.size(), 3);
+	for (size_t i = 0; i < verts.size(); ++i)
+		VO.row(i) = verts[i];
+	FO.resize(tris.size(), 3);
+	for (size_t i = 0; i < tris.size(); ++i)
+		FO.row(i) << tris[i][0], tris[i][1], tris[i][2];
 }
 } //namespace MeshUtils

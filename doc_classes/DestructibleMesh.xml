@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="DestructibleMesh" inherits="MeshInstance3D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="update_cut">
+			<return type="void" />
+			<param index="0" name="plane_position" type="Vector3" />
+			<param index="1" name="plane_normal" type="Vector3" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="plane_normal" type="Vector3" setter="set_plane_normal" getter="get_plane_normal" default="Vector3(0, 0, 0)">
+		</member>
+		<member name="plane_position" type="Vector3" setter="set_plane_position" getter="get_plane_position" default="Vector3(0, 0, 0)">
+		</member>
+	</members>
+</class>

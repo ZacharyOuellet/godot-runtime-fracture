@@ -1,7 +1,10 @@
 [gd_scene format=3 uid="uid://dh0oj81pufivs"]
 
+[ext_resource type="Script" uid="uid://rqmb68506qd" path="res://cut_plane.gd" id="1_8lvy3"]
+[ext_resource type="Script" uid="uid://6sb7fxh2cyra" path="res://destructible_mesh.gd" id="1_wcwec"]
 [ext_resource type="Script" uid="uid://cte4jalives85" path="res://addons/sk_fly_camera/src/fly_camera.gd" id="2_n51mc"]
 [ext_resource type="ArrayMesh" uid="uid://cd0mu1v0m4bmx" path="res://utah_teapot.obj" id="3_8lvy3"]
+[ext_resource type="Script" uid="uid://n0myynnmws20" path="res://test.gd" id="5_ei00m"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_npwjr"]
 
@@ -12,8 +15,16 @@ sky_material = SubResource("ProceduralSkyMaterial_npwjr")
 background_mode = 2
 sky = SubResource("Sky_85ri6")
 
-[sub_resource type="BoxMesh" id="BoxMesh_bpmhk"]
-size = Vector3(2, 2, 2)
+[sub_resource type="BoxMesh" id="BoxMesh_n51mc"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_npwjr"]
+size = Vector2(20, 20)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jm57v"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0, 0, 0.30588236)
 
 [node name="Node" type="Node3D" unique_id=1771325713]
 
@@ -25,20 +36,35 @@ transform = Transform3D(-0.48320514, -0.87532413, -0.017901633, -0.69741917, 0.3
 
 [node name="DestructibleMesh" type="DestructibleMesh" parent="." unique_id=1984087981]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
+mesh = SubResource("BoxMesh_n51mc")
+script = ExtResource("1_wcwec")
+
+[node name="CutPlane" type="MeshInstance3D" parent="." unique_id=2044398688]
+transform = Transform3D(1, 0, 0, 0, 0.38762057, -0.92181903, 0, 0.92181903, 0.38762057, 0, 0, 0)
+mesh = SubResource("QuadMesh_npwjr")
+surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
+script = ExtResource("1_8lvy3")
+amplitude = 3.0
+speed = 5.0
 
 [node name="FlyCamera" type="CharacterBody3D" parent="." unique_id=1764508149]
 script = ExtResource("2_n51mc")
 metadata/_custom_type_script = "uid://cte4jalives85"
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1855601894]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
-mesh = SubResource("BoxMesh_bpmhk")
-
-[node name="UtahTeapot2" type="MeshInstance3D" parent="." unique_id=1238502346]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4, 0, -4)
-mesh = ExtResource("3_8lvy3")
-skeleton = NodePath("../DestructibleTeapot")
-
 [node name="DestructibleTeapot" type="DestructibleMesh" parent="." unique_id=1271371610]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4, 0, 3)
 mesh = ExtResource("3_8lvy3")
+script = ExtResource("1_wcwec")
+
+[node name="DestructibleTeapot2" type="DestructibleMesh" parent="." unique_id=2068461207]
+transform = Transform3D(0.78301454, 0, 0.6220033, 0, 1, 0, -0.6220033, 0, 0.78301454, 9.5674305, 4.7683716e-07, -4.9818954)
+mesh = ExtResource("3_8lvy3")
+script = ExtResource("1_wcwec")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1425077936]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.600615, -9.536743e-07, 8.040899)
+mesh = ExtResource("3_8lvy3")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=2005216362]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.040745)
+script = ExtResource("5_ei00m")
