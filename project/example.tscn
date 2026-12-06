@@ -39,24 +39,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
 mesh = SubResource("BoxMesh_n51mc")
 script = ExtResource("1_wcwec")
 
-[node name="CutPlane" type="MeshInstance3D" parent="." unique_id=2044398688]
-transform = Transform3D(0.40562254, -0.4561192, -0.7921023, -0.12904198, 0.82933843, -0.5436415, 0.90488595, 0.32272762, 0.2775398, -0.06150961, -0.74002695, 0.8151002)
-mesh = SubResource("QuadMesh_npwjr")
-surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
-script = ExtResource("1_8lvy3")
-amplitude = 3.0
-speed = 1.0
-stop = true
-
-[node name="CutPlane" type="MeshInstance3D" parent="CutPlane" unique_id=1005920982]
-transform = Transform3D(0.28661433, -0.34851182, -0.89240825, -0.2631845, 0.86700886, -0.42311954, 0.9211877, 0.35613996, 0.15677425, 2.614895, 0.21451274, 1.6359874)
-mesh = SubResource("QuadMesh_npwjr")
-surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
-script = ExtResource("1_8lvy3")
-amplitude = 3.0
-speed = 1.0
-stop = true
-
 [node name="FlyCamera" type="CharacterBody3D" parent="." unique_id=1764508149]
 script = ExtResource("2_n51mc")
 metadata/_custom_type_script = "uid://cte4jalives85"
@@ -65,3 +47,25 @@ metadata/_custom_type_script = "uid://cte4jalives85"
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4, 0, 3)
 mesh = ExtResource("3_8lvy3")
 script = ExtResource("1_wcwec")
+
+[node name="Planes" type="Node3D" parent="." unique_id=691166546]
+
+[node name="CutPlane" type="MeshInstance3D" parent="Planes" unique_id=2044398688]
+transform = Transform3D(0.40562254, -0.4561192, -0.7921023, -0.12904198, 0.82933843, -0.5436415, 0.90488595, 0.32272762, 0.2775398, -0.06150961, -0.74002695, 0.8151002)
+mesh = SubResource("QuadMesh_npwjr")
+skeleton = NodePath("../..")
+surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
+script = ExtResource("1_8lvy3")
+amplitude = 3.0
+speed = 1.0
+stop = true
+
+[node name="CutPlane2" type="MeshInstance3D" parent="Planes" unique_id=1005920982]
+transform = Transform3D(-0.49337414, -0.8189229, -0.2931692, -0.7560501, 0.570404, -0.32098013, 0.43008262, 0.06328729, -0.9005689, -0.394562, -1.7889452, 3.7045627)
+mesh = SubResource("QuadMesh_npwjr")
+skeleton = NodePath("../CutPlane")
+surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
+script = ExtResource("1_8lvy3")
+amplitude = 3.0
+speed = 1.0
+stop = true

@@ -1,6 +1,6 @@
 extends DestructibleMesh
 
-@onready var cutPlane: MeshInstance3D = $"../CutPlane";
+@onready var cut_planes: Node3D = $"../Planes"
 
 func _ready():
 	var viewport: Viewport = get_viewport()
@@ -8,4 +8,10 @@ func _ready():
 
 
 func _process(_delta: float) -> void:
-	update_cut(cutPlane.position, cutPlane.basis.z)
+	var planes: Array[Plane] = []
+	for child in cut_planes.get_children():
+		if child is Node3D:
+			var transform: Transform3D = child.global_transform
+			var normal := transform.basis.inverse().transposed().z.normalized()
+			planes.append(Plane(normal, transform.origin))
+	update_cuts(planes)
