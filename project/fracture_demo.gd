@@ -8,6 +8,8 @@ const TARGET_LAYER := 2
 @onready var source_collider: CollisionShape3D = $TargetBody/Shape
 @onready var cells: HSlider = $Controls/Panel/Rows/Cells
 @onready var cell_count: Label = $Controls/Panel/Rows/CellCount
+@onready var force_slider: HSlider = $Controls/Panel/Rows/Force
+@onready var force_label: Label = $Controls/Panel/Rows/ForceLabel
 @onready var status: Label = $Controls/Panel/Rows/Status
 
 var fragments: Array[RigidBody3D] = []
@@ -17,10 +19,15 @@ var pending_hit: InputEventMouseButton
 func _ready() -> void:
 	super._ready()
 	_set_cell_count(cells.value)
+	_set_force(force_slider.value)
 
 
 func _set_cell_count(value: float) -> void:
 	cell_count.text = "Cells: %d" % int(value)
+
+
+func _set_force(value: float) -> void:
+	force_label.text = "Force: %.1f" % value
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -38,7 +45,6 @@ func _physics_process(_delta: float) -> void:
 		click_position = get_viewport().get_visible_rect().get_center()
 	var direction := camera.project_ray_normal(click_position)
 	var origin := camera.project_ray_origin(click_position)
-	var focused := pending_hit.shift_pressed
 	pending_hit = null
 	var ray := PhysicsRayQueryParameters3D.create(origin, origin + 100.0 * direction, TARGET_LAYER)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
@@ -46,12 +52,11 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	if hit.collider == target:
-		_fracture(hit.position, direction, focused)
+		_fracture(hit.position, direction)
 
 
-func _fracture(contact: Vector3, direction: Vector3, focused: bool) -> void:
-	var force := 7.0 if focused else 2.5
-	fragments = source.shatter(contact, direction, force, int(cells.value), randi())
+func _fracture(contact: Vector3, direction: Vector3) -> void:
+	fragments = source.shatter(contact, direction, force_slider.value, int(cells.value), randi())
 	if fragments.is_empty():
 		status.text = "Fracture failed. Click to try again."
 		return
