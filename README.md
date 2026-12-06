@@ -17,7 +17,7 @@ The build copies the library into `project/bin/<platform>/`. Open `project/proje
 
 The project opens the plane-cut scene. Use **F2** to animate the cut planes, **WASD** to fly, and the **right mouse button** to look around. The cube works in a clean checkout. Add `project/utah_teapot.obj` and let Godot import it to see the teapot cut alongside the cube.
 
-Press **F1** to switch between the plane-cut scene and the fracture lab. In the lab, click the blue cube to fracture it. In Impact and Physics modes, **Shift-click** applies a stronger hit.
+Press **F1** to switch between the plane-cut scene and the fracture demo. In the demo, click the blue cube to fracture it. In Impact and Physics modes, **Shift-click** applies a stronger hit.
 
 | Key | Fracture lab action |
 | --- | --- |

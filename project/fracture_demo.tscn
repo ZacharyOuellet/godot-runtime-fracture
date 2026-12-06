@@ -1,0 +1,82 @@
+[gd_scene format=3 uid="uid://btusaup4inme1"]
+
+[ext_resource type="Script" uid="uid://bcn4rgu281eqx" path="res://fracture_demo.gd" id="1_demo"]
+[ext_resource type="Shader" uid="uid://b0ydceix41irp" path="res://uv_grid.gdshader" id="2_grid"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(17, 0.3, 14)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(17, 0.3, 14)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_interior"]
+render_priority = 0
+shader = ExtResource("2_grid")
+shader_parameter/color_a = Color(0.67, 0.36, 0.16, 1)
+shader_parameter/color_b = Color(0.98, 0.73, 0.46, 1)
+shader_parameter/squares_per_uv_unit = Vector2(4, 4)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_exterior"]
+render_priority = 0
+shader = ExtResource("2_grid")
+shader_parameter/color_a = Color(0.13, 0.36, 0.57, 1)
+shader_parameter/color_b = Color(0.47, 0.75, 0.96, 1)
+shader_parameter/squares_per_uv_unit = Vector2(12, 8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_target"]
+material = SubResource("ShaderMaterial_exterior")
+size = Vector3(2.1, 2.1, 2.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_target"]
+size = Vector3(2.1, 2.1, 2.1)
+
+[node name="FractureDemo" type="Node3D" unique_id=1337806297]
+script = ExtResource("1_demo")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=863810449]
+transform = Transform3D(0.9130889, 0.3008992, -0.27518764, 0, 0.6748758, 0.7379314, 0.40776044, -0.67379695, 0.6162216, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=777573978]
+transform = Transform3D(1, 0, 0, 0, 0.9820042, 0.1888589, 0, -0.1888589, 0.9820042, 0, 3.1, 6)
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1257322758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=1915801116]
+mesh = SubResource("BoxMesh_floor")
+
+[node name="Shape" type="CollisionShape3D" parent="Floor" unique_id=1779537705]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="FractureTarget" type="DestructibleMesh" parent="." unique_id=59928570]
+interior_material = SubResource("ShaderMaterial_interior")
+transform = Transform3D(0.971338, 0, 0.23770262, 0, 1, 0, -0.23770262, 0, 0.971338, 0, 1.95, 0)
+mesh = SubResource("BoxMesh_target")
+
+[node name="Collider" type="StaticBody3D" parent="FractureTarget" unique_id=772779907]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="FractureTarget/Collider" unique_id=1977695838]
+visible = false
+shape = SubResource("BoxShape3D_target")
+
+[node name="Preview" type="Node3D" parent="." unique_id=314318704]
+
+[node name="Controls" type="CanvasLayer" parent="." unique_id=1854701936]
+
+[node name="Rows" type="VBoxContainer" parent="Controls" unique_id=645113024]
+offset_left = 20.0
+offset_top = 16.0
+mouse_filter = 2
+
+[node name="Help" type="Label" parent="Controls/Rows" unique_id=1156324610]
+layout_mode = 2
+text = "Click the cube to fracture it. Shift-click for a stronger impact.
+1  Uniform    2  Impact    3  Physics    R  Reset
+F1  Plane cuts    F2  Wireframe"
+
+[node name="Status" type="Label" parent="Controls/Rows" unique_id=1092174128]
+layout_mode = 2

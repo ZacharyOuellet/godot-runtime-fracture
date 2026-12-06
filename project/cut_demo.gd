@@ -8,7 +8,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_F1:
-				get_tree().change_scene_to_file("res://fracture_lab.tscn")
+				get_tree().change_scene_to_file("res://fracture_demo.tscn")
 			KEY_F2:
 				for plane in $Planes.get_children():
 					plane.stop = not plane.stop
