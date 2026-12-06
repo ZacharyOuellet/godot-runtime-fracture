@@ -1,8 +1,9 @@
 #pragma once
 #include "cap_triangulation.h"
 #include "godot_cpp/classes/array_mesh.hpp"
+#include "godot_cpp/classes/material.hpp"
 #include "godot_cpp/classes/mesh.hpp"
-#include "godot_cpp/classes/surface_tool.hpp"
+#include "mesh_attributes.h"
 #include <godot_cpp/classes/rendering_server.hpp>
 
 #include <igl/per_face_normals.h>
@@ -18,7 +19,9 @@
 
 namespace MeshUtils {
 
-godot::Ref<godot::ArrayMesh> toArrayMesh(const Eigen::MatrixX3d &V, const Eigen::MatrixX3i &F) {
+inline godot::Ref<godot::ArrayMesh> toArrayMesh(const Eigen::MatrixX3d &V, const Eigen::MatrixX3i &F,
+												const Attributes *attributes = nullptr, const godot::Ref<godot::Mesh> &source_mesh = {},
+												const godot::Ref<godot::Material> &interior_material = {}) {
 	godot::Ref<godot::ArrayMesh> mesh;
 	mesh.instantiate();
 	if (F.rows() == 0) {
@@ -30,31 +33,62 @@ godot::Ref<godot::ArrayMesh> toArrayMesh(const Eigen::MatrixX3d &V, const Eigen:
 	Eigen::MatrixX3d N;
 	igl::per_face_normals(V, F, N);
 
-	godot::PackedVector3Array verts, normals;
-	godot::PackedInt32Array indices;
-
+	struct Surface {
+		godot::PackedVector3Array verts, normals;
+		godot::PackedInt32Array indices;
+		godot::PackedVector2Array uv;
+		bool has_uv = false;
+	};
+	constexpr int interior_id = std::numeric_limits<int>::max();
+	std::map<int, Surface> surfaces;
+	const bool has_attributes = attributes && attributes->size() == static_cast<size_t>(F.rows());
 	for (int row = 0; row < F.rows(); row++) {
+		const FaceAttributes *face = has_attributes ? &(*attributes)[row] : nullptr;
+		const int source_id = face ? face->surface : 0;
+		// Put the cap after the exterior surfaces.
+		Surface &surface = surfaces[source_id == cap_surface ? interior_id : source_id];
+		surface.has_uv |= face && face->has_uv;
 		Eigen::Vector3i vertex_ids = F.row(row);
 		Eigen::Vector3d face_normal = N.row(row);
 		// Change winding order because godot is clockwise
 		for (int i : { 1, 0, 2 }) {
-			indices.append(verts.size());
-			verts.append(godot::Vector3(V(vertex_ids(i), 0), V(vertex_ids(i), 1), V(vertex_ids(i), 2)));
-			normals.append(godot::Vector3(face_normal[0], face_normal[1], face_normal[2]));
+			surface.indices.append(surface.verts.size());
+			surface.verts.append(godot::Vector3(V(vertex_ids(i), 0), V(vertex_ids(i), 1), V(vertex_ids(i), 2)));
+			surface.normals.append(godot::Vector3(face_normal[0], face_normal[1], face_normal[2]));
+			if (has_attributes) {
+				surface.uv.append(godot::Vector2(face->uv[i].x(), face->uv[i].y()));
+			}
 		}
 	}
 
-	godot::Array surface_array;
-	surface_array.resize(godot::Mesh::ARRAY_MAX);
-	surface_array[godot::Mesh::ARRAY_VERTEX] = verts;
-	surface_array[godot::Mesh::ARRAY_INDEX] = indices;
-	surface_array[godot::Mesh::ARRAY_NORMAL] = normals;
+	for (const auto &[surface_id, surface] : surfaces) {
+		godot::Array arrays;
+		arrays.resize(godot::Mesh::ARRAY_MAX);
+		arrays[godot::Mesh::ARRAY_VERTEX] = surface.verts;
+		arrays[godot::Mesh::ARRAY_INDEX] = surface.indices;
+		arrays[godot::Mesh::ARRAY_NORMAL] = surface.normals;
+		if (surface.has_uv) {
+			arrays[godot::Mesh::ARRAY_TEX_UV] = surface.uv;
+		}
+		mesh->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, arrays);
 
-	mesh->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, surface_array);
+		const bool is_cap = surface_id == interior_id;
+		const int source_id = is_cap ? 0 : surface_id;
+		godot::Ref<godot::Material> material;
+		if (is_cap) {
+			material = interior_material;
+		}
+		if (material.is_null() && source_mesh.is_valid() && source_id < source_mesh->get_surface_count()) {
+			material = source_mesh->surface_get_material(source_id);
+		}
+		if (material.is_valid()) {
+			mesh->surface_set_material(mesh->get_surface_count() - 1, material);
+		}
+	}
 	return mesh;
 }
 
-void create_cube(Eigen::MatrixX3d &out_V, Eigen::MatrixX3i &out_F) {
+inline void create_cube(Eigen::MatrixX3d &out_V, Eigen::MatrixX3i &out_F) {
 	out_V = Eigen::MatrixX3d{
 		{ -1, -1, -1 }, //0
 		{ -1, -1, 1 }, //1
@@ -93,41 +127,84 @@ void create_cube(Eigen::MatrixX3d &out_V, Eigen::MatrixX3i &out_F) {
 	};
 }
 
-bool to_igl_mesh(godot::Ref<godot::Mesh> mesh, Eigen::MatrixX3d &out_V, Eigen::MatrixX3i &out_F) {
-	if (mesh.is_null()) {
+inline bool to_igl_mesh(const godot::Ref<godot::Mesh> &mesh, Eigen::MatrixX3d &out_V, Eigen::MatrixX3i &out_F,
+						Attributes *out_attributes = nullptr) {
+	if (mesh.is_null() || mesh->get_surface_count() == 0) {
 		return false;
 	}
 
-	godot::Array surface_array = mesh->surface_get_arrays(0);
-	godot::PackedVector3Array verts = surface_array[godot::Mesh::ARRAY_VERTEX];
-	godot::PackedInt32Array indices = surface_array[godot::Mesh::ARRAY_INDEX];
-
-	Eigen::MatrixX3d temp_V(verts.size(), 3);
-	for (int i = 0; i < verts.size(); i++) {
-		godot::Vector3 v = verts[i];
-		temp_V(i, 0) = v.x;
-		temp_V(i, 1) = v.y;
-		temp_V(i, 2) = v.z;
+	std::vector<Eigen::Vector3d> positions;
+	std::vector<std::array<int, 3>> triangles;
+	Attributes attributes;
+	const godot::Ref<godot::ArrayMesh> array_mesh = mesh;
+	for (int surface = 0; surface < mesh->get_surface_count(); ++surface) {
+		if (array_mesh.is_valid() && array_mesh->surface_get_primitive_type(surface) != godot::Mesh::PRIMITIVE_TRIANGLES) {
+			return false;
+		}
+		const godot::Array arrays = mesh->surface_get_arrays(surface);
+		if (arrays.size() != godot::Mesh::ARRAY_MAX) {
+			return false;
+		}
+		const godot::PackedVector3Array verts = arrays[godot::Mesh::ARRAY_VERTEX];
+		const godot::PackedInt32Array indices = arrays[godot::Mesh::ARRAY_INDEX];
+		const godot::PackedVector2Array uv = arrays[godot::Mesh::ARRAY_TEX_UV];
+		const int64_t corners = indices.is_empty() ? verts.size() : indices.size();
+		if (corners % 3 != 0 || static_cast<size_t>(verts.size()) > std::numeric_limits<int>::max() - positions.size()) {
+			return false;
+		}
+		const int offset = static_cast<int>(positions.size());
+		for (const godot::Vector3 &v : verts) {
+			positions.emplace_back(v.x, v.y, v.z);
+		}
+		for (int64_t i = 0; i < corners; i += 3) {
+			std::array<int, 3> face;
+			FaceAttributes data;
+			data.surface = surface;
+			data.has_uv = out_attributes && uv.size() == verts.size();
+			constexpr int winding[] = { 1, 0, 2 };
+			for (int corner = 0; corner < 3; ++corner) {
+				const int64_t slot = i + winding[corner];
+				const int64_t index = indices.is_empty() ? slot : indices[slot];
+				if (index < 0 || index >= verts.size()) {
+					return false;
+				}
+				face[corner] = offset + static_cast<int>(index);
+				if (data.has_uv) {
+					data.uv[corner] = Eigen::Vector2d(uv[index].x, uv[index].y);
+				}
+			}
+			triangles.push_back(face);
+			if (out_attributes) {
+				attributes.push_back(data);
+			}
+		}
 	}
 
-	Eigen::MatrixX3i temp_F(indices.size() / 3, 3);
-	for (int i = 0; i < indices.size() / 3; i++) {
-		// Change winding order because godot is clockwise
-		temp_F(i, 0) = indices[i * 3 + 1];
-		temp_F(i, 1) = indices[i * 3 + 0];
-		temp_F(i, 2) = indices[i * 3 + 2];
+	if (triangles.empty()) {
+		return false;
+	}
+	Eigen::MatrixX3d temp_V(positions.size(), 3);
+	for (size_t i = 0; i < positions.size(); ++i) {
+		temp_V.row(i) = positions[i].transpose();
+	}
+	Eigen::MatrixX3i temp_F(triangles.size(), 3);
+	for (size_t i = 0; i < triangles.size(); ++i) {
+		temp_F.row(i) << triangles[i][0], triangles[i][1], triangles[i][2];
 	}
 	Eigen::VectorXi SVI, SVJ;
 	igl::remove_duplicate_vertices(temp_V, temp_F, 1e-6, out_V, SVI, SVJ, out_F);
+	if (out_attributes) {
+		*out_attributes = std::move(attributes);
+	}
 	return true;
 }
 
 // Close simple cut loops on an indexed mesh retaining the positive half-space.
 // The mesh must have consistent outward winding and shared boundary vertices.
 // Return false for ambiguous boundaries or holes, leaving F unchanged.
-bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
-						 const Eigen::RowVector3d &p, const Eigen::RowVector3d &n, double tolerance = 1e-9,
-						 const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay) {
+inline bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
+								const Eigen::RowVector3d &p, const Eigen::RowVector3d &n, double tolerance = 1e-9,
+								const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay) {
 	if (!n.allFinite() || n.squaredNorm() == 0) {
 		return false;
 	}
@@ -206,14 +283,17 @@ bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
 	return true;
 }
 
-void cut_mesh_with_plane(
+inline bool cut_mesh_with_plane(
 		const Eigen::MatrixX3d &V, const Eigen::MatrixX3i &F,
 		const Eigen::RowVector3d &p,
 		const Eigen::RowVector3d &n,
 		Eigen::MatrixX3d &VO, Eigen::MatrixX3i &FO,
-		const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay) {
-	// Plane parameters arrive from Godot's single-precision vectors.
-	constexpr double tolerance = 1e-7;
+		const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay,
+		const Attributes *attributes = nullptr, Attributes *out_attributes = nullptr,
+		double tolerance = 1e-7) {
+	if (!n.allFinite() || n.squaredNorm() == 0) {
+		return false;
+	}
 	const Eigen::RowVector3d normal = n.normalized();
 	const Eigen::VectorXd signed_distance = (V.rowwise() - p) * normal.transpose();
 	const Eigen::VectorXd distance = (signed_distance.array().abs() <= tolerance).select(0.0, signed_distance);
@@ -222,6 +302,8 @@ void cut_mesh_with_plane(
 	std::vector<int> remap(V.rows(), -1);
 	std::map<std::pair<int, int>, int> edge_cut;
 	std::vector<std::array<int, 3>> tris;
+	Attributes clipped_attributes;
+	const bool has_attributes = attributes && attributes->size() == static_cast<size_t>(F.rows());
 
 	auto keep = [&](int i) -> int {
 		if (remap[i] < 0) {
@@ -230,28 +312,53 @@ void cut_mesh_with_plane(
 		}
 		return remap[i];
 	};
-	auto cut = [&](int i, int j) -> int {
+	auto cut = [&](int i, int j, double t) -> int {
 		std::pair<int, int> key(std::min(i, j), std::max(i, j));
 		auto it = edge_cut.find(key);
 		if (it != edge_cut.end())
 			return it->second;
-		double t = distance[i] / (distance[i] - distance[j]);
 		verts.push_back(V.row(i) + t * (V.row(j) - V.row(i)));
 		return edge_cut[key] = (int)verts.size() - 1;
 	};
 
+	struct Corner {
+		int vertex;
+		int source_corner;
+		double t;
+	};
 	for (int f = 0; f < F.rows(); ++f) {
-		std::vector<int> poly; // Sutherland–Hodgman clip of one triangle
+		// Sutherland–Hodgman clip of one triangle, producing at most four corners.
+		std::array<Corner, 4> poly;
+		int size = 0;
 		for (int k = 0; k < 3; ++k) {
-			int a = F(f, k), b = F(f, (k + 1) % 3);
-			bool ina = distance[a] >= 0, inb = distance[b] >= 0;
-			if (ina)
-				poly.push_back(keep(a));
-			if ((distance[a] > 0 && distance[b] < 0) || (distance[a] < 0 && distance[b] > 0))
-				poly.push_back(cut(a, b));
+			const int a = F(f, k), b = F(f, (k + 1) % 3);
+			if (distance[a] >= 0) {
+				poly[size++] = { keep(a), k, 0 };
+			}
+			if ((distance[a] > 0 && distance[b] < 0) || (distance[a] < 0 && distance[b] > 0)) {
+				const double t = distance[a] / (distance[a] - distance[b]);
+				poly[size++] = { cut(a, b, t), k, t };
+			}
 		}
-		for (size_t k = 1; k + 1 < poly.size(); ++k) // 0, 3 or 4 verts -> fan
-			tris.push_back({ poly[0], poly[k], poly[k + 1] });
+		for (int k = 1; k + 1 < size; ++k) {
+			tris.push_back({ poly[0].vertex, poly[k].vertex, poly[k + 1].vertex });
+			if (out_attributes) {
+				FaceAttributes face;
+				if (has_attributes) {
+					const FaceAttributes &source = (*attributes)[f];
+					face.surface = source.surface;
+					face.has_uv = source.has_uv;
+					if (source.has_uv) {
+						const std::array<Corner, 3> corners{ poly[0], poly[k], poly[k + 1] };
+						for (int i = 0; i < 3; ++i) {
+							const auto [vertex, a, t] = corners[i];
+							face.uv[i] = source.uv[a] + t * (source.uv[(a + 1) % 3] - source.uv[a]);
+						}
+					}
+				}
+				clipped_attributes.push_back(face);
+			}
+		}
 	}
 
 	VO.resize(verts.size(), 3);
@@ -260,8 +367,31 @@ void cut_mesh_with_plane(
 	FO.resize(tris.size(), 3);
 	for (size_t i = 0; i < tris.size(); ++i)
 		FO.row(i) << tris[i][0], tris[i][1], tris[i][2];
-	if ((distance.array() < 0).any() && (distance.array() > 0).any()) {
-		cap_mesh_with_plane(VO, FO, p, n, tolerance, strategy);
+	const bool needs_cap = (distance.array() < 0).any() && (distance.array() > 0).any();
+	const bool closed = !needs_cap || cap_mesh_with_plane(VO, FO, p, normal, tolerance, strategy);
+	if (out_attributes) {
+		const Eigen::Index first_cap = static_cast<Eigen::Index>(clipped_attributes.size());
+		if (first_cap < FO.rows()) {
+			// Opposite sides of a shared plane use the same orthonormal UV basis and origin.
+			Eigen::Index major_axis, minor_axis;
+			normal.cwiseAbs().maxCoeff(&major_axis);
+			normal.cwiseAbs().minCoeff(&minor_axis);
+			const Eigen::RowVector3d canonical_normal = normal[major_axis] < 0 ? -normal : normal;
+			const Eigen::RowVector3d u = canonical_normal.cross(Eigen::RowVector3d::Unit(minor_axis)).normalized();
+			const Eigen::RowVector3d v = canonical_normal.cross(u);
+			for (Eigen::Index face_index = first_cap; face_index < FO.rows(); ++face_index) {
+				FaceAttributes cap;
+				cap.surface = cap_surface;
+				cap.has_uv = true;
+				for (int i = 0; i < 3; ++i) {
+					const auto position = VO.row(FO(face_index, i));
+					cap.uv[i] = Eigen::Vector2d(position.dot(u), position.dot(v));
+				}
+				clipped_attributes.push_back(cap);
+			}
+		}
+		*out_attributes = std::move(clipped_attributes);
 	}
+	return closed;
 }
 } //namespace MeshUtils
