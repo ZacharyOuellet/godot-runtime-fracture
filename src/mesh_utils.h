@@ -8,6 +8,7 @@
 
 #include <igl/per_face_normals.h>
 #include <igl/remove_duplicate_vertices.h>
+#include <igl/remove_unreferenced.h>
 #include <Eigen/Dense>
 
 #include <algorithm>
@@ -20,8 +21,8 @@
 namespace MeshUtils {
 
 inline godot::Ref<godot::ArrayMesh> toArrayMesh(const Eigen::MatrixX3d &V, const Eigen::MatrixX3i &F,
-												const Attributes *attributes = nullptr, const godot::Ref<godot::Mesh> &source_mesh = {},
-												const godot::Ref<godot::Material> &interior_material = {}) {
+		const Attributes *attributes = nullptr, const godot::Ref<godot::Mesh> &source_mesh = {},
+		const godot::Ref<godot::Material> &interior_material = {}) {
 	godot::Ref<godot::ArrayMesh> mesh;
 	mesh.instantiate();
 	if (F.rows() == 0) {
@@ -128,7 +129,7 @@ inline void create_cube(Eigen::MatrixX3d &out_V, Eigen::MatrixX3i &out_F) {
 }
 
 inline bool to_igl_mesh(const godot::Ref<godot::Mesh> &mesh, Eigen::MatrixX3d &out_V, Eigen::MatrixX3i &out_F,
-						Attributes *out_attributes = nullptr) {
+		Attributes *out_attributes = nullptr) {
 	if (mesh.is_null() || mesh->get_surface_count() == 0) {
 		return false;
 	}
@@ -191,8 +192,16 @@ inline bool to_igl_mesh(const godot::Ref<godot::Mesh> &mesh, Eigen::MatrixX3d &o
 	for (size_t i = 0; i < triangles.size(); ++i) {
 		temp_F.row(i) << triangles[i][0], triangles[i][1], triangles[i][2];
 	}
-	Eigen::VectorXi SVI, SVJ;
-	igl::remove_duplicate_vertices(temp_V, temp_F, 1e-6, out_V, SVI, SVJ, out_F);
+	Eigen::MatrixX3d referenced_V;
+	Eigen::MatrixX3i referenced_F;
+	Eigen::VectorXi old_to_new, new_to_old;
+	igl::remove_unreferenced(temp_V, temp_F, referenced_V, referenced_F, old_to_new, new_to_old);
+	if (!referenced_V.allFinite()) {
+		return false;
+	}
+	const double extent = (referenced_V.colwise().maxCoeff() - referenced_V.colwise().minCoeff()).maxCoeff();
+	const double weld_tolerance = std::min(1e-6, 1e-6 * extent);
+	igl::remove_duplicate_vertices(referenced_V, referenced_F, weld_tolerance, out_V, old_to_new, new_to_old, out_F);
 	if (out_attributes) {
 		*out_attributes = std::move(attributes);
 	}
@@ -203,8 +212,8 @@ inline bool to_igl_mesh(const godot::Ref<godot::Mesh> &mesh, Eigen::MatrixX3d &o
 // The mesh must have consistent outward winding and shared boundary vertices.
 // Return false for ambiguous boundaries or holes, leaving F unchanged.
 inline bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
-								const Eigen::RowVector3d &p, const Eigen::RowVector3d &n, double tolerance = 1e-9,
-								const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay) {
+		const Eigen::RowVector3d &p, const Eigen::RowVector3d &n, double tolerance = 1e-9,
+		const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay) {
 	if (!n.allFinite() || n.squaredNorm() == 0) {
 		return false;
 	}
@@ -263,7 +272,7 @@ inline bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
 			radius_squared = std::max(radius_squared, (V.row(index) - V.row(start)).squaredNorm());
 		}
 		const double area_tolerance = std::max(tolerance * tolerance,
-											   32 * std::numeric_limits<double>::epsilon() * radius_squared);
+				32 * std::numeric_limits<double>::epsilon() * radius_squared);
 		if (area <= area_tolerance) {
 			return false;
 		}
