@@ -1,5 +1,6 @@
 #include "destructible_mesh.h"
 #include "mesh_utils.h"
+#include "voronoi_fracture.h"
 
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/error_macros.hpp>
@@ -9,6 +10,7 @@
 void DestructibleMesh::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("update_cut", "plane_position", "plane_normal"), &DestructibleMesh::update_cut);
 	godot::ClassDB::bind_method(godot::D_METHOD("update_cuts", "planes"), &DestructibleMesh::update_cuts);
+	godot::ClassDB::bind_method(godot::D_METHOD("fracture", "seed_count", "random_seed"), &DestructibleMesh::fracture, DEFVAL(0));
 	godot::ClassDB::bind_method(godot::D_METHOD("set_cap_triangulation", "mode"), &DestructibleMesh::set_cap_triangulation);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_cap_triangulation"), &DestructibleMesh::get_cap_triangulation);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_use_delaunay_caps", "enabled"), &DestructibleMesh::set_use_delaunay_caps);
@@ -17,9 +19,9 @@ void DestructibleMesh::_bind_methods() {
 	BIND_ENUM_CONSTANT(CAP_EAR_CLIPPING);
 	BIND_ENUM_CONSTANT(CAP_TRIANGLE_FAN);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::INT, "cap_triangulation", godot::PROPERTY_HINT_ENUM, "Delaunay,Ear Clipping,Triangle Fan"),
-				 "set_cap_triangulation", "get_cap_triangulation");
+			"set_cap_triangulation", "get_cap_triangulation");
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::BOOL, "use_delaunay_caps", godot::PROPERTY_HINT_NONE, "", godot::PROPERTY_USAGE_NONE),
-				 "set_use_delaunay_caps", "get_use_delaunay_caps");
+			"set_use_delaunay_caps", "get_use_delaunay_caps");
 }
 
 void DestructibleMesh::set_cap_triangulation(CapTriangulationMode p_mode) {
@@ -80,7 +82,7 @@ void DestructibleMesh::init_mesh() {
 
 void DestructibleMesh::update_cut(const godot::Vector3 &p_plane_position, const godot::Vector3 &p_plane_normal) {
 	clip_with_plane(godot::Plane(p_plane_normal, p_plane_normal.dot(p_plane_position)),
-					get_global_transform(), original_V, original_F, V, F);
+			get_global_transform(), original_V, original_F, V, F);
 	display_mesh();
 }
 
@@ -110,8 +112,8 @@ void DestructibleMesh::update_cuts(const godot::TypedArray<godot::Plane> &p_plan
 }
 
 void DestructibleMesh::clip_with_plane(const godot::Plane &p_plane, const godot::Transform3D &p_transform,
-									   const Eigen::MatrixX3d &p_vertices, const Eigen::MatrixX3i &p_faces,
-									   Eigen::MatrixX3d &r_vertices, Eigen::MatrixX3i &r_faces) const {
+		const Eigen::MatrixX3d &p_vertices, const Eigen::MatrixX3i &p_faces,
+		Eigen::MatrixX3d &r_vertices, Eigen::MatrixX3i &r_faces) const {
 	// Substitute world_position = basis * local_position + origin into n.dot(world_position) = d.
 	const godot::Vector3 local_normal = p_transform.basis.xform_inv(p_plane.normal);
 	const Eigen::RowVector3d normal(local_normal.x, local_normal.y, local_normal.z);
@@ -121,13 +123,64 @@ void DestructibleMesh::clip_with_plane(const godot::Plane &p_plane, const godot:
 		position = (distance / normal.squaredNorm()) * normal;
 	}
 
+	MeshUtils::cut_mesh_with_plane(p_vertices, p_faces, position, normal, r_vertices, r_faces, get_cap_strategy());
+}
+
+const CapTriangulation::Strategy &DestructibleMesh::get_cap_strategy() const {
 	const CapTriangulation::Strategy *const strategies[] = {
 		&CapTriangulation::delaunay,
 		&CapTriangulation::ear_clipping,
 		&CapTriangulation::triangle_fan,
 	};
-	MeshUtils::cut_mesh_with_plane(p_vertices, p_faces, position, normal,
-								   r_vertices, r_faces, *strategies[cap_triangulation]);
+	return *strategies[cap_triangulation];
+}
+
+godot::TypedArray<godot::ArrayMesh> DestructibleMesh::fracture(int p_seed_count, int64_t p_random_seed) const {
+	godot::TypedArray<godot::ArrayMesh> fragments;
+	ERR_FAIL_COND_V_MSG(p_seed_count < 1 || p_seed_count > 128, fragments, "Seed count must be between 1 and 128.");
+	VoronoiFracture::ConvexSource source(original_V, original_F);
+	ERR_FAIL_COND_V_MSG(!source.prepare(), fragments, "Fracture requires a closed, outward-wound convex source mesh.");
+	const auto seeds = VoronoiFracture::sample_seeds(source, p_seed_count, p_random_seed);
+	ERR_FAIL_COND_V_MSG(seeds.size() != size_t(p_seed_count), fragments, "Could not sample distinct interior seeds.");
+
+	double total_volume = 0;
+	for (size_t index = 0; index < seeds.size(); ++index) {
+		Eigen::MatrixX3d vertices;
+		Eigen::MatrixX3i faces;
+		const auto build_cell = [&](const CapTriangulation::Strategy &strategy) {
+			vertices = original_V;
+			faces = original_F;
+			Eigen::MatrixX3d next_vertices;
+			Eigen::MatrixX3i next_faces;
+			const bool clipped = VoronoiFracture::clip_cell(seeds, index, [&](const Eigen::RowVector3d &position, const Eigen::RowVector3d &normal) {
+				if (((vertices.rowwise() - position) * normal.transpose()).minCoeff() < -source.tolerance) {
+					if (!MeshUtils::cut_mesh_with_plane(vertices, faces, position, normal, next_vertices, next_faces,
+								strategy, nullptr, nullptr, source.tolerance)) {
+						return false;
+					}
+					vertices.swap(next_vertices);
+					faces.swap(next_faces);
+				}
+				return faces.rows() > 0;
+			});
+			if (!clipped) {
+				return 0.0;
+			}
+			VoronoiFracture::weld_output<godot::real_t>(vertices, faces);
+			return VoronoiFracture::closed_volume<godot::real_t>(vertices, faces);
+		};
+		double fragment_volume = build_cell(get_cap_strategy());
+		if (fragment_volume <= 0 && cap_triangulation != CAP_DELAUNAY) {
+			// A different choice of intermediate cap diagonals can avoid slivers.
+			fragment_volume = build_cell(CapTriangulation::delaunay);
+		}
+		ERR_FAIL_COND_V_MSG(!(fragment_volume > 0), godot::TypedArray<godot::ArrayMesh>(), "A Voronoi cell failed to produce a closed fragment.");
+		total_volume += fragment_volume;
+		fragments.append(MeshUtils::toArrayMesh(vertices, faces));
+	}
+	ERR_FAIL_COND_V_MSG(std::abs(total_volume - source.volume) > source.volume * 1e-5,
+			godot::TypedArray<godot::ArrayMesh>(), "Voronoi fragments did not conserve the source volume.");
+	return fragments;
 }
 
 void DestructibleMesh::display_mesh() {

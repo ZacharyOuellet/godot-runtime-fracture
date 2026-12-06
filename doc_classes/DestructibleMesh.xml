@@ -9,6 +9,14 @@
 	<tutorials>
 	</tutorials>
 	<methods>
+		<method name="fracture" qualifiers="const">
+			<return type="ArrayMesh[]" />
+			<param index="0" name="seed_count" type="int" />
+			<param index="1" name="random_seed" type="int" default="0" />
+			<description>
+				Samples [param seed_count] interior points and returns the corresponding capped Voronoi cells as meshes in source-local coordinates. The node must be ready and the source must be a closed, outward-wound convex mesh. Accepts 1 to 128 seeds. Reusing [param random_seed] and the same source and settings reproduces the pattern on the same build. A cell that fails closure with the selected [member cap_triangulation] can retry with Delaunay. Returns an empty array if fracture fails. Leaves the displayed mesh unchanged.
+			</description>
+		</method>
 		<method name="update_cut">
 			<return type="void" />
 			<param index="0" name="plane_position" type="Vector3" />
