@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://demo_scene.gd"
 
 const SEED_COUNT := 16
 const RANDOM_SEED := 27
@@ -22,8 +22,7 @@ var sources: Array[DestructibleMesh] = []
 
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_viewport().debug_draw = Viewport.DEBUG_DRAW_DISABLED
+	super._ready()
 	for method in MODE_NAMES:
 		preview_mode.add_item(method)
 	preview_mode.select(0)
@@ -33,8 +32,6 @@ func _ready() -> void:
 func _set_cube_count(value: float) -> void:
 	var count := int(value)
 	_clear_children(cubes)
-	_clear_children(previews)
-	cubes.show()
 	sources.clear()
 	var columns := ceili(sqrt(count))
 	var rows := ceili(float(count) / columns)
@@ -49,7 +46,20 @@ func _set_cube_count(value: float) -> void:
 		sources.append(body.get_node("FractureTarget"))
 
 	count_label.text = "%d cubes · %d seeds per cube" % [count, SEED_COUNT]
+	_reset_demo()
+
+
+func _reset_demo() -> void:
+	_clear_children(previews)
+	cubes.show()
 	results.text = "Run to compare fracture times."
+
+
+func _handle_scene_key(key: Key) -> bool:
+	if key != KEY_2:
+		return false
+	_run_benchmark()
+	return true
 
 
 func _run_benchmark() -> void:
@@ -99,8 +109,3 @@ func _clear_children(node: Node3D) -> void:
 	for child in node.get_children():
 		node.remove_child(child)
 		child.queue_free()
-
-
-func _return_to_demo() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file("res://fracture_demo.tscn")

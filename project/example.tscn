@@ -76,10 +76,14 @@ stop = true
 
 [node name="Controls" type="CanvasLayer" parent="."]
 
-[node name="Help" type="Label" parent="Controls"]
-offset_left = 24.0
-offset_top = 20.0
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 2
-text = "Plane cuts\nF1  Fracture lab    F2  Move planes\nWASD  Fly    Right mouse  Look"
+[node name="Panel" type="PanelContainer" parent="Controls"]
+custom_minimum_size = Vector2(310, 0)
+offset_left = 16.0
+offset_top = 16.0
+
+[node name="Rows" type="VBoxContainer" parent="Controls/Panel"]
+layout_mode = 2
+
+[node name="Actions" type="Label" parent="Controls/Panel/Rows"]
+layout_mode = 2
+text = "2 Start or pause the cut planes"

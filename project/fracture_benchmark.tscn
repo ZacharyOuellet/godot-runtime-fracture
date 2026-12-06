@@ -11,8 +11,7 @@ script = ExtResource("1_benchmark")
 [node name="Previews" type="Node3D" parent="." unique_id=1797467605]
 
 [node name="FlyCamera" type="CharacterBody3D" parent="." unique_id=275884720]
-position = Vector3(-5.5, 23.75, 13.75)
-rotation = Vector3(-1.0471976, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 0.49999997, 0.86602545, 0, -0.86602545, 0.49999997, -5.5, 23.75, 13.75)
 script = ExtResource("2_fly_camera")
 fly_speed = 5.0
 
@@ -47,19 +46,10 @@ layout_mode = 2
 
 [node name="Run" type="Button" parent="Controls/Panel/Rows" unique_id=1518477853]
 layout_mode = 2
-text = "Run all three methods"
+text = "Run all three methods (2)"
 
 [node name="Results" type="Label" parent="Controls/Panel/Rows" unique_id=1496723600]
 layout_mode = 2
 
-[node name="CameraHelp" type="Label" parent="Controls/Panel/Rows" unique_id=924542686]
-layout_mode = 2
-text = "WASD  Fly    Right-click  Mouse look"
-
-[node name="Back" type="Button" parent="Controls/Panel/Rows" unique_id=1405055707]
-layout_mode = 2
-text = "Back to fracture demo"
-
 [connection signal="value_changed" from="Controls/Panel/Rows/Count" to="." method="_set_cube_count"]
 [connection signal="pressed" from="Controls/Panel/Rows/Run" to="." method="_run_benchmark"]
-[connection signal="pressed" from="Controls/Panel/Rows/Back" to="." method="_return_to_demo"]

@@ -36,21 +36,31 @@ shape = SubResource("BoxShape3D_floor")
 transform = Transform3D(0.971338, 0, 0.23770262, 0, 1, 0, -0.23770262, 0, 0.971338, 0, 1.95, 0)
 collision_layer = 2
 
-[node name="Preview" type="Node3D" parent="TargetBody" unique_id=314318704]
+[node name="Controls" type="CanvasLayer" parent="."]
 
-[node name="Controls" type="CanvasLayer" parent="." unique_id=1854701936]
-
-[node name="Rows" type="VBoxContainer" parent="Controls" unique_id=645113024]
-offset_left = 20.0
+[node name="Panel" type="PanelContainer" parent="Controls"]
+custom_minimum_size = Vector2(310, 0)
+offset_left = 16.0
 offset_top = 16.0
-mouse_filter = 2
 
-[node name="Help" type="Label" parent="Controls/Rows" unique_id=1156324610]
+[node name="Rows" type="VBoxContainer" parent="Controls/Panel"]
 layout_mode = 2
-text = "Click the cube to fracture it. Shift-click for a stronger impact.
-1  Uniform    2  Impact    3  Physics    R  Reset
-F1  Plane cuts    F2  Wireframe    F3  Benchmark
-WASD  Fly    Right-click  Toggle mouse look"
 
-[node name="Status" type="Label" parent="Controls/Rows" unique_id=1092174128]
+[node name="Actions" type="Label" parent="Controls/Panel/Rows"]
 layout_mode = 2
+text = "Left-click to fracture. Shift-click hits harder."
+
+[node name="CellCount" type="Label" parent="Controls/Panel/Rows"]
+layout_mode = 2
+
+[node name="Cells" type="HSlider" parent="Controls/Panel/Rows"]
+layout_mode = 2
+min_value = 2.0
+max_value = 128.0
+step = 1.0
+value = 16.0
+
+[node name="Status" type="Label" parent="Controls/Panel/Rows"]
+layout_mode = 2
+
+[connection signal="value_changed" from="Controls/Panel/Rows/Cells" to="." method="_set_cell_count"]
