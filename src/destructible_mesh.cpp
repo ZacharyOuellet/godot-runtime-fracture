@@ -11,6 +11,12 @@ void DestructibleMesh::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("update_cut", "plane_position", "plane_normal"), &DestructibleMesh::update_cut);
 	godot::ClassDB::bind_method(godot::D_METHOD("update_cuts", "planes"), &DestructibleMesh::update_cuts);
 	godot::ClassDB::bind_method(godot::D_METHOD("fracture", "seed_count", "random_seed"), &DestructibleMesh::fracture, DEFVAL(0));
+	godot::ClassDB::bind_method(godot::D_METHOD("fracture_at", "world_position", "world_direction", "force", "seed_count", "random_seed"),
+			&DestructibleMesh::fracture_at, DEFVAL(0));
+	godot::ClassDB::bind_method(godot::D_METHOD("set_impact_focus", "focus"), &DestructibleMesh::set_impact_focus);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_impact_focus"), &DestructibleMesh::get_impact_focus);
+	godot::ClassDB::bind_method(godot::D_METHOD("set_impact_directionality", "directionality"), &DestructibleMesh::set_impact_directionality);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_impact_directionality"), &DestructibleMesh::get_impact_directionality);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_cap_triangulation", "mode"), &DestructibleMesh::set_cap_triangulation);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_cap_triangulation"), &DestructibleMesh::get_cap_triangulation);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_use_delaunay_caps", "enabled"), &DestructibleMesh::set_use_delaunay_caps);
@@ -22,6 +28,10 @@ void DestructibleMesh::_bind_methods() {
 			"set_cap_triangulation", "get_cap_triangulation");
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::BOOL, "use_delaunay_caps", godot::PROPERTY_HINT_NONE, "", godot::PROPERTY_USAGE_NONE),
 			"set_use_delaunay_caps", "get_use_delaunay_caps");
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::FLOAT, "impact_focus", godot::PROPERTY_HINT_RANGE, "0,1,0.01"),
+			"set_impact_focus", "get_impact_focus");
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::FLOAT, "impact_directionality", godot::PROPERTY_HINT_RANGE, "0,1,0.01"),
+			"set_impact_directionality", "get_impact_directionality");
 }
 
 void DestructibleMesh::set_cap_triangulation(CapTriangulationMode p_mode) {
@@ -44,6 +54,24 @@ void DestructibleMesh::set_use_delaunay_caps(bool p_enabled) {
 
 bool DestructibleMesh::get_use_delaunay_caps() const {
 	return cap_triangulation == CAP_DELAUNAY;
+}
+
+void DestructibleMesh::set_impact_focus(double p_focus) {
+	ERR_FAIL_COND(!std::isfinite(p_focus));
+	impact_focus = std::clamp(p_focus, 0.0, 1.0);
+}
+
+double DestructibleMesh::get_impact_focus() const {
+	return impact_focus;
+}
+
+void DestructibleMesh::set_impact_directionality(double p_directionality) {
+	ERR_FAIL_COND(!std::isfinite(p_directionality));
+	impact_directionality = std::clamp(p_directionality, 0.0, 1.0);
+}
+
+double DestructibleMesh::get_impact_directionality() const {
+	return impact_directionality;
 }
 
 void DestructibleMesh::_ready() {
@@ -136,11 +164,37 @@ const CapTriangulation::Strategy &DestructibleMesh::get_cap_strategy() const {
 }
 
 godot::TypedArray<godot::ArrayMesh> DestructibleMesh::fracture(int p_seed_count, int64_t p_random_seed) const {
+	return fracture_with_pattern(p_seed_count, p_random_seed, {});
+}
+
+godot::TypedArray<godot::ArrayMesh> DestructibleMesh::fracture_at(const godot::Vector3 &p_world_position,
+		const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed) const {
+	const godot::TypedArray<godot::ArrayMesh> empty;
+	ERR_FAIL_COND_V_MSG(!is_inside_tree(), empty, "The fracture source must be inside the scene tree.");
+	ERR_FAIL_COND_V_MSG(!p_world_position.is_finite() || !p_world_direction.is_finite() || p_world_direction == godot::Vector3() ||
+					!std::isfinite(p_force) || p_force < 0,
+			empty, "An impact requires a finite position, nonzero direction and nonnegative force.");
+	const godot::Transform3D transform = get_global_transform();
+	ERR_FAIL_COND_V_MSG(!transform.is_finite() || transform.basis.determinant() == 0, empty, "The fracture source transform must be invertible.");
+	const godot::Transform3D inverse = transform.affine_inverse();
+	const godot::Vector3 contact = inverse.xform(p_world_position);
+	const godot::Vector3 direction = inverse.basis.xform(p_world_direction);
+	const VoronoiFracture::Point local_direction(direction.x, direction.y, direction.z);
+	ERR_FAIL_COND_V_MSG(!contact.is_finite() || !local_direction.allFinite() || local_direction.squaredNorm() == 0,
+			empty, "The impact could not be transformed into mesh-local space.");
+	const VoronoiFracture::ImpactPattern pattern{
+		{ contact.x, contact.y, contact.z }, local_direction.normalized(), p_force / (1.0 + p_force), impact_focus, impact_directionality
+	};
+	return fracture_with_pattern(p_seed_count, p_random_seed, pattern);
+}
+
+godot::TypedArray<godot::ArrayMesh> DestructibleMesh::fracture_with_pattern(int p_seed_count, int64_t p_random_seed,
+		const VoronoiFracture::ImpactPattern &p_pattern) const {
 	godot::TypedArray<godot::ArrayMesh> fragments;
 	ERR_FAIL_COND_V_MSG(p_seed_count < 1 || p_seed_count > 128, fragments, "Seed count must be between 1 and 128.");
 	VoronoiFracture::ConvexSource source(original_V, original_F);
 	ERR_FAIL_COND_V_MSG(!source.prepare(), fragments, "Fracture requires a closed, outward-wound convex source mesh.");
-	const auto seeds = VoronoiFracture::sample_seeds(source, p_seed_count, p_random_seed);
+	const auto seeds = VoronoiFracture::sample_seeds(source, p_seed_count, p_random_seed, p_pattern);
 	ERR_FAIL_COND_V_MSG(seeds.size() != size_t(p_seed_count), fragments, "Could not sample distinct interior seeds.");
 
 	double total_volume = 0;

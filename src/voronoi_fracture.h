@@ -16,6 +16,14 @@ namespace VoronoiFracture {
 using Point = Eigen::RowVector3d;
 using Seeds = std::vector<Point>;
 
+struct ImpactPattern {
+	Point contact = Point::Zero();
+	Point direction = Point::Zero();
+	double strength = 0;
+	double focus = 0;
+	double directionality = 0;
+};
+
 // A convex, consistently wound shell decomposes into tetrahedra around an interior point.
 class ConvexSource {
 	const Eigen::MatrixX3d &vertices;
@@ -149,13 +157,32 @@ inline Point ConvexSource::sample(std::mt19937_64 &random) const {
 			(cuts[2] - cuts[1]) * vertices.row(faces(face, 1)) + (1.0 - cuts[2]) * vertices.row(faces(face, 2));
 }
 
-inline Seeds sample_seeds(const ConvexSource &source, int count, uint64_t random_seed) {
+inline Seeds sample_seeds(const ConvexSource &source, int count, uint64_t random_seed, const ImpactPattern &impact = {}) {
 	std::mt19937_64 random(random_seed);
+	std::uniform_real_distribution<double> unit;
 	Seeds seeds;
 	seeds.reserve(count);
+	const double biased_fraction = impact.strength * std::max(impact.focus, impact.directionality);
+	const double elongation = impact.strength * impact.directionality;
+	const Point target = impact.contact + 0.3 * elongation * source.scale * impact.direction;
+	const auto score = [&](const Point &point) {
+		const Point offset = point - target;
+		const double axial = offset.dot(impact.direction);
+		return offset.squaredNorm() - 0.9 * elongation * axial * axial;
+	};
 	const double min_distance_squared = 64 * source.tolerance * source.tolerance;
 	for (int attempt = 0; attempt < count * 16 && seeds.size() < size_t(count); ++attempt) {
-		const Point candidate = source.sample(random);
+		Point candidate = source.sample(random);
+		// Retain a uniform background and rank a pool of interior samples for
+		// the focused seeds. The bisectors still use ordinary Euclidean distance.
+		if (biased_fraction > 0 && unit(random) < biased_fraction) {
+			for (int i = 0; i < 11; ++i) {
+				const Point alternative = source.sample(random);
+				if (score(alternative) < score(candidate)) {
+					candidate = alternative;
+				}
+			}
+		}
 		const auto separated = [&](const Point &seed) { return (seed - candidate).squaredNorm() > min_distance_squared; };
 		if (std::all_of(seeds.begin(), seeds.end(), separated)) {
 			seeds.push_back(candidate);

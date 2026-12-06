@@ -17,6 +17,17 @@
 				Samples [param seed_count] interior points and returns the corresponding capped Voronoi cells as meshes in source-local coordinates. The node must be ready and the source must be a closed, outward-wound convex mesh. Accepts 1 to 128 seeds. Reusing [param random_seed] and the same source and settings reproduces the pattern on the same build. A cell that fails closure with the selected [member cap_triangulation] can retry with Delaunay. Returns an empty array if fracture fails. Leaves the displayed mesh unchanged.
 			</description>
 		</method>
+		<method name="fracture_at" qualifiers="const">
+			<return type="ArrayMesh[]" />
+			<param index="0" name="world_position" type="Vector3" />
+			<param index="1" name="world_direction" type="Vector3" />
+			<param index="2" name="force" type="float" />
+			<param index="3" name="seed_count" type="int" />
+			<param index="4" name="random_seed" type="int" default="0" />
+			<description>
+				Returns capped Voronoi meshes in source-local coordinates, as in [method fracture]. The impact point and direction are in world space. Force is a nonnegative pattern strength. Greater force increases the influence of [member impact_focus] and [member impact_directionality]. Zero force gives the same result as [method fracture] with the same seed.
+			</description>
+		</method>
 		<method name="update_cut">
 			<return type="void" />
 			<param index="0" name="plane_position" type="Vector3" />
@@ -43,6 +54,12 @@
 	<members>
 		<member name="cap_triangulation" type="int" setter="set_cap_triangulation" getter="get_cap_triangulation" enum="DestructibleMesh.CapTriangulationMode" default="0">
 			Selects the cap triangulation algorithm for subsequent cuts.
+		</member>
+		<member name="impact_directionality" type="float" setter="set_impact_directionality" getter="get_impact_directionality" default="0.45">
+			Shifts focused samples along the impact direction and elongates the distribution along that axis. Range is 0 to 1.
+		</member>
+		<member name="impact_focus" type="float" setter="set_impact_focus" getter="get_impact_focus" default="0.8">
+			Increases the share of samples placed near the impact point. Range is 0 to 1.
 		</member>
 		<member name="use_delaunay_caps" type="bool" setter="set_use_delaunay_caps" getter="get_use_delaunay_caps" default="true" deprecated="Use the cap_triangulation property instead.">
 			Setting this property selects Delaunay when enabled and ear clipping when disabled.

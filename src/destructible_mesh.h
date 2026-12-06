@@ -10,6 +10,10 @@ namespace CapTriangulation {
 class Strategy;
 }
 
+namespace VoronoiFracture {
+struct ImpactPattern;
+}
+
 class DestructibleMesh : public godot::MeshInstance3D {
 	GDCLASS(DestructibleMesh, godot::MeshInstance3D)
 
@@ -31,10 +35,14 @@ private:
 
 	bool initialized = false;
 	CapTriangulationMode cap_triangulation = CAP_DELAUNAY;
+	double impact_focus = 0.8;
+	double impact_directionality = 0.45;
 
 	void init_mesh();
 	void display_mesh();
 	const CapTriangulation::Strategy &get_cap_strategy() const;
+	godot::TypedArray<godot::ArrayMesh> fracture_with_pattern(int p_seed_count, int64_t p_random_seed,
+			const VoronoiFracture::ImpactPattern &p_pattern) const;
 	void clip_with_plane(const godot::Plane &p_plane, const godot::Transform3D &p_transform,
 			const Eigen::MatrixX3d &p_vertices, const Eigen::MatrixX3i &p_faces,
 			Eigen::MatrixX3d &r_vertices, Eigen::MatrixX3i &r_faces) const;
@@ -52,10 +60,16 @@ public:
 	CapTriangulationMode get_cap_triangulation() const;
 	void set_use_delaunay_caps(bool p_enabled);
 	bool get_use_delaunay_caps() const;
+	void set_impact_focus(double p_focus);
+	double get_impact_focus() const;
+	void set_impact_directionality(double p_directionality);
+	double get_impact_directionality() const;
 
 	virtual void update_cut(const godot::Vector3 &p_plane_position, const godot::Vector3 &p_plane_normal);
 	void update_cuts(const godot::TypedArray<godot::Plane> &p_planes);
 	godot::TypedArray<godot::ArrayMesh> fracture(int p_seed_count, int64_t p_random_seed = 0) const;
+	godot::TypedArray<godot::ArrayMesh> fracture_at(const godot::Vector3 &p_world_position,
+			const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed = 0) const;
 };
 
 VARIANT_ENUM_CAST(DestructibleMesh::CapTriangulationMode);
