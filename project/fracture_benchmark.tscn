@@ -1,0 +1,65 @@
+[gd_scene format=3 uid="uid://k4qwgr5buiin"]
+
+[ext_resource type="Script" uid="uid://xm37c84hqdht" path="res://fracture_benchmark.gd" id="1_benchmark"]
+[ext_resource type="Script" uid="uid://cte4jalives85" path="res://addons/sk_fly_camera/src/fly_camera.gd" id="2_fly_camera"]
+
+[node name="FractureBenchmark" type="Node3D" unique_id=1385827846]
+script = ExtResource("1_benchmark")
+
+[node name="Cubes" type="Node3D" parent="." unique_id=158070239]
+
+[node name="Previews" type="Node3D" parent="." unique_id=1797467605]
+
+[node name="FlyCamera" type="CharacterBody3D" parent="." unique_id=275884720]
+position = Vector3(-5.5, 23.75, 13.75)
+rotation = Vector3(-1.0471976, 0, 0)
+script = ExtResource("2_fly_camera")
+fly_speed = 5.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=418936726]
+transform = Transform3D(0.87758255, 0.37554693, -0.2980157, 0, 0.62161, 0.7833269, 0.47942555, -0.687434, 0.54551405, 0, 0, 0)
+
+[node name="Controls" type="CanvasLayer" parent="." unique_id=729921338]
+
+[node name="Panel" type="PanelContainer" parent="Controls" unique_id=1694451630]
+custom_minimum_size = Vector2(310, 0)
+offset_left = 16.0
+offset_top = 16.0
+
+[node name="Rows" type="VBoxContainer" parent="Controls/Panel" unique_id=1205172684]
+layout_mode = 2
+
+[node name="CubeCount" type="Label" parent="Controls/Panel/Rows" unique_id=842114873]
+layout_mode = 2
+
+[node name="Count" type="HSlider" parent="Controls/Panel/Rows" unique_id=275044788]
+layout_mode = 2
+min_value = 1.0
+max_value = 64.0
+value = 16.0
+
+[node name="PreviewLabel" type="Label" parent="Controls/Panel/Rows" unique_id=592998419]
+layout_mode = 2
+text = "Preview method"
+
+[node name="PreviewMode" type="OptionButton" parent="Controls/Panel/Rows" unique_id=1472337379]
+layout_mode = 2
+
+[node name="Run" type="Button" parent="Controls/Panel/Rows" unique_id=1518477853]
+layout_mode = 2
+text = "Run all three methods"
+
+[node name="Results" type="Label" parent="Controls/Panel/Rows" unique_id=1496723600]
+layout_mode = 2
+
+[node name="CameraHelp" type="Label" parent="Controls/Panel/Rows" unique_id=924542686]
+layout_mode = 2
+text = "WASD  Fly    Right-click  Mouse look"
+
+[node name="Back" type="Button" parent="Controls/Panel/Rows" unique_id=1405055707]
+layout_mode = 2
+text = "Back to fracture demo"
+
+[connection signal="value_changed" from="Controls/Panel/Rows/Count" to="." method="_set_cube_count"]
+[connection signal="pressed" from="Controls/Panel/Rows/Run" to="." method="_run_benchmark"]
+[connection signal="pressed" from="Controls/Panel/Rows/Back" to="." method="_return_to_demo"]
