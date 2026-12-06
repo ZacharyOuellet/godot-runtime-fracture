@@ -11,13 +11,9 @@
 #include "mesh_attributes.h"
 #include <vector>
 
-namespace CapTriangulation {
-class Strategy;
-}
+class CapStrategy;
 
-namespace VoronoiFracture {
 struct ImpactPattern;
-}
 
 class DestructibleMesh : public godot::MeshInstance3D {
 	GDCLASS(DestructibleMesh, godot::MeshInstance3D)
@@ -36,9 +32,6 @@ private:
 	Eigen::MatrixX3d original_V;
 	Eigen::MatrixX3i original_F;
 	MeshUtils::Attributes original_attributes;
-	Eigen::MatrixX3d V;
-	Eigen::MatrixX3i F;
-	MeshUtils::Attributes attributes;
 
 	CapTriangulationMode cap_triangulation = CAP_DELAUNAY;
 	double impact_focus = 0.8;
@@ -46,14 +39,13 @@ private:
 	std::vector<godot::ObjectID> fragment_ids;
 
 	void init_mesh();
-	void display_mesh();
-	const CapTriangulation::Strategy &get_cap_strategy() const;
+	const CapStrategy &get_cap_strategy() const;
 	godot::TypedArray<godot::ArrayMesh> fracture_with_pattern(int p_seed_count, int64_t p_random_seed,
-			const VoronoiFracture::ImpactPattern &p_pattern) const;
+															  const ImpactPattern &p_pattern) const;
 	void clip_with_plane(const godot::Plane &p_plane, const godot::Transform3D &p_transform,
-			const Eigen::MatrixX3d &p_vertices, const Eigen::MatrixX3i &p_faces,
-			const MeshUtils::Attributes &p_attributes, Eigen::MatrixX3d &r_vertices,
-			Eigen::MatrixX3i &r_faces, MeshUtils::Attributes &r_attributes) const;
+						 const Eigen::MatrixX3d &p_vertices, const Eigen::MatrixX3i &p_faces,
+						 const MeshUtils::Attributes &p_attributes, Eigen::MatrixX3d &r_vertices,
+						 Eigen::MatrixX3i &r_faces, MeshUtils::Attributes &r_attributes) const;
 
 protected:
 	static void _bind_methods();
@@ -78,9 +70,9 @@ public:
 	void update_cuts(const godot::TypedArray<godot::Plane> &p_planes);
 	godot::TypedArray<godot::ArrayMesh> fracture(int p_seed_count, int64_t p_random_seed = 0) const;
 	godot::TypedArray<godot::ArrayMesh> fracture_at(const godot::Vector3 &p_world_position,
-			const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed = 0) const;
+													const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed = 0) const;
 	godot::TypedArray<godot::RigidBody3D> shatter(const godot::Vector3 &p_world_position,
-			const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed = 0);
+												  const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed = 0);
 };
 
 VARIANT_ENUM_CAST(DestructibleMesh::CapTriangulationMode);

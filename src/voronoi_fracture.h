@@ -13,14 +13,9 @@
 #include <random>
 #include <vector>
 
-namespace VoronoiFracture {
-
-using Point = Eigen::RowVector3d;
-using Seeds = std::vector<Point>;
-
 struct ImpactPattern {
-	Point contact = Point::Zero();
-	Point direction = Point::Zero();
+	Eigen::RowVector3d contact = Eigen::RowVector3d::Zero();
+	Eigen::RowVector3d direction = Eigen::RowVector3d::Zero();
 	double strength = 0;
 	double focus = 0;
 	double directionality = 0;
@@ -30,7 +25,7 @@ struct ImpactPattern {
 class ConvexSource {
 	const Eigen::MatrixX3d &vertices;
 	const Eigen::MatrixX3i &faces;
-	Point center;
+	Eigen::RowVector3d center;
 	std::vector<double> cumulative_volumes;
 
 public:
@@ -42,7 +37,7 @@ public:
 			vertices(p_vertices), faces(p_faces) {}
 
 	bool prepare();
-	Point sample(std::mt19937_64 &random) const;
+	Eigen::RowVector3d sample(std::mt19937_64 &random) const;
 };
 
 template <typename Scalar = double>
@@ -50,20 +45,20 @@ double closed_volume(const Eigen::MatrixX3d &vertices, const Eigen::MatrixX3i &f
 	if (faces.rows() < 4 || !vertices.allFinite()) {
 		return 0;
 	}
-	const Point origin = vertices.row(faces(0, 0));
+	const Eigen::RowVector3d origin = vertices.row(faces(0, 0));
 	std::map<std::pair<int, int>, std::pair<int, int>> edges;
 	double volume = 0;
 	for (Eigen::Index i = 0; i < faces.rows(); ++i) {
-		const Point a = vertices.row(faces(i, 0)) - origin;
-		const Point b = vertices.row(faces(i, 1)) - origin;
-		const Point c = vertices.row(faces(i, 2)) - origin;
+		const Eigen::RowVector3d a = vertices.row(faces(i, 0)) - origin;
+		const Eigen::RowVector3d b = vertices.row(faces(i, 1)) - origin;
+		const Eigen::RowVector3d c = vertices.row(faces(i, 2)) - origin;
 		// Measure the edges from the actual vertex values so that the check
 		// also catches a triangle that loses its area in the render format.
 		const auto first = (vertices.row(faces(i, 1)).template cast<Scalar>() -
-				vertices.row(faces(i, 0)).template cast<Scalar>())
+							vertices.row(faces(i, 0)).template cast<Scalar>())
 								   .eval();
 		const auto second = (vertices.row(faces(i, 2)).template cast<Scalar>() -
-				vertices.row(faces(i, 0)).template cast<Scalar>())
+							 vertices.row(faces(i, 0)).template cast<Scalar>())
 									.eval();
 		if (first.cross(second).cwiseAbs().maxCoeff() == 0) {
 			return 0;
@@ -123,7 +118,7 @@ void weld_output(Eigen::MatrixX3d &vertices, Eigen::MatrixX3i &faces, MeshUtils:
 
 inline bool ConvexSource::prepare() {
 	if (vertices.rows() < 4 || faces.rows() < 4 || !vertices.allFinite() ||
-			faces.minCoeff() < 0 || faces.maxCoeff() >= vertices.rows()) {
+		faces.minCoeff() < 0 || faces.maxCoeff() >= vertices.rows()) {
 		return false;
 	}
 	scale = (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff()).norm();
@@ -138,13 +133,10 @@ inline bool ConvexSource::prepare() {
 	cumulative_volumes.reserve(faces.rows());
 	double cumulative = 0;
 	for (Eigen::Index i = 0; i < faces.rows(); ++i) {
-		const Point a = vertices.row(faces(i, 0));
-		const Point b = vertices.row(faces(i, 1));
-		const Point c = vertices.row(faces(i, 2));
-		const Point normal = (b - a).cross(c - a);
-		if (((vertices.rowwise() - a) * normal.transpose()).maxCoeff() > normal.norm() * scale * 1e-7) {
-			return false;
-		}
+		const Eigen::RowVector3d a = vertices.row(faces(i, 0));
+		const Eigen::RowVector3d b = vertices.row(faces(i, 1));
+		const Eigen::RowVector3d c = vertices.row(faces(i, 2));
+		const Eigen::RowVector3d normal = (b - a).cross(c - a);
 		const double tetra_volume = (a - center).dot(normal) / 6.0;
 		if (!(tetra_volume > 0)) {
 			return false;
@@ -155,7 +147,7 @@ inline bool ConvexSource::prepare() {
 	return true;
 }
 
-inline Point ConvexSource::sample(std::mt19937_64 &random) const {
+inline Eigen::RowVector3d ConvexSource::sample(std::mt19937_64 &random) const {
 	std::uniform_real_distribution<double> unit;
 	const double target = unit(random) * cumulative_volumes.back();
 	const auto selected = std::upper_bound(cumulative_volumes.begin(), cumulative_volumes.end(), target);
@@ -166,33 +158,33 @@ inline Point ConvexSource::sample(std::mt19937_64 &random) const {
 			(cuts[2] - cuts[1]) * vertices.row(faces(face, 1)) + (1.0 - cuts[2]) * vertices.row(faces(face, 2));
 }
 
-inline Seeds sample_seeds(const ConvexSource &source, int count, uint64_t random_seed, const ImpactPattern &impact = {}) {
+inline std::vector<Eigen::RowVector3d> sample_seeds(const ConvexSource &source, int count, uint64_t random_seed, const ImpactPattern &impact = {}) {
 	std::mt19937_64 random(random_seed);
 	std::uniform_real_distribution<double> unit;
-	Seeds seeds;
+	std::vector<Eigen::RowVector3d> seeds;
 	seeds.reserve(count);
 	const double biased_fraction = impact.strength * std::max(impact.focus, impact.directionality);
 	const double elongation = impact.strength * impact.directionality;
-	const Point target = impact.contact + 0.3 * elongation * source.scale * impact.direction;
-	const auto score = [&](const Point &point) {
-		const Point offset = point - target;
+	const Eigen::RowVector3d target = impact.contact + 0.3 * elongation * source.scale * impact.direction;
+	const auto score = [&](const Eigen::RowVector3d &point) {
+		const Eigen::RowVector3d offset = point - target;
 		const double axial = offset.dot(impact.direction);
 		return offset.squaredNorm() - 0.9 * elongation * axial * axial;
 	};
 	const double min_distance_squared = 64 * source.tolerance * source.tolerance;
 	for (int attempt = 0; attempt < count * 16 && seeds.size() < size_t(count); ++attempt) {
-		Point candidate = source.sample(random);
+		Eigen::RowVector3d candidate = source.sample(random);
 		// Retain a uniform background and rank a pool of interior samples for
 		// the focused seeds. The bisectors still use ordinary Euclidean distance.
 		if (biased_fraction > 0 && unit(random) < biased_fraction) {
 			for (int i = 0; i < 11; ++i) {
-				const Point alternative = source.sample(random);
+				const Eigen::RowVector3d alternative = source.sample(random);
 				if (score(alternative) < score(candidate)) {
 					candidate = alternative;
 				}
 			}
 		}
-		const auto separated = [&](const Point &seed) { return (seed - candidate).squaredNorm() > min_distance_squared; };
+		const auto separated = [&](const Eigen::RowVector3d &seed) { return (seed - candidate).squaredNorm() > min_distance_squared; };
 		if (std::all_of(seeds.begin(), seeds.end(), separated)) {
 			seeds.push_back(candidate);
 		}
@@ -201,24 +193,11 @@ inline Seeds sample_seeds(const ConvexSource &source, int count, uint64_t random
 }
 
 // Nearest bisectors trim the cell first and reduce later clipping work.
-template <typename Clip>
-bool clip_cell(const Seeds &seeds, size_t index, Clip clip) {
+inline std::vector<size_t> nearest_seeds(const std::vector<Eigen::RowVector3d> &seeds, size_t index) {
 	std::vector<size_t> neighbors(seeds.size());
 	std::iota(neighbors.begin(), neighbors.end(), 0);
 	std::stable_sort(neighbors.begin(), neighbors.end(), [&](size_t a, size_t b) {
 		return (seeds[index] - seeds[a]).squaredNorm() < (seeds[index] - seeds[b]).squaredNorm();
 	});
-	for (size_t neighbor : neighbors) {
-		if (neighbor == index) {
-			continue;
-		}
-		const Point delta = seeds[index] - seeds[neighbor];
-		const Point midpoint = 0.5 * seeds[index] + 0.5 * seeds[neighbor];
-		if (!clip(midpoint, delta.normalized())) {
-			return false;
-		}
-	}
-	return true;
+	return neighbors;
 }
-
-} // namespace VoronoiFracture

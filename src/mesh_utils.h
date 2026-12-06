@@ -21,8 +21,8 @@
 namespace MeshUtils {
 
 inline godot::Ref<godot::ArrayMesh> toArrayMesh(const Eigen::MatrixX3d &V, const Eigen::MatrixX3i &F,
-		const Attributes *attributes = nullptr, const godot::Ref<godot::Mesh> &source_mesh = {},
-		const godot::Ref<godot::Material> &interior_material = {}) {
+												const Attributes *attributes = nullptr, const godot::Ref<godot::Mesh> &source_mesh = {},
+												const godot::Ref<godot::Material> &interior_material = {}) {
 	godot::Ref<godot::ArrayMesh> mesh;
 	mesh.instantiate();
 	if (F.rows() == 0) {
@@ -129,7 +129,7 @@ inline void create_cube(Eigen::MatrixX3d &out_V, Eigen::MatrixX3i &out_F) {
 }
 
 inline bool to_igl_mesh(const godot::Ref<godot::Mesh> &mesh, Eigen::MatrixX3d &out_V, Eigen::MatrixX3i &out_F,
-		Attributes *out_attributes = nullptr) {
+						Attributes *out_attributes = nullptr) {
 	if (mesh.is_null() || mesh->get_surface_count() == 0) {
 		return false;
 	}
@@ -212,8 +212,8 @@ inline bool to_igl_mesh(const godot::Ref<godot::Mesh> &mesh, Eigen::MatrixX3d &o
 // The mesh must have consistent outward winding and shared boundary vertices.
 // Return false for ambiguous boundaries or holes, leaving F unchanged.
 inline bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
-		const Eigen::RowVector3d &p, const Eigen::RowVector3d &n, double tolerance = 1e-9,
-		const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay) {
+								const Eigen::RowVector3d &p, const Eigen::RowVector3d &n, double tolerance = 1e-9,
+								const CapStrategy &strategy = delaunay_cap) {
 	if (!n.allFinite() || n.squaredNorm() == 0) {
 		return false;
 	}
@@ -272,12 +272,12 @@ inline bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
 			radius_squared = std::max(radius_squared, (V.row(index) - V.row(start)).squaredNorm());
 		}
 		const double area_tolerance = std::max(tolerance * tolerance,
-				32 * std::numeric_limits<double>::epsilon() * radius_squared);
+											   32 * std::numeric_limits<double>::epsilon() * radius_squared);
 		if (area <= area_tolerance) {
 			return false;
 		}
 
-		CapTriangulation::Triangles triangles;
+		CapStrategy::Triangles triangles;
 		if (!strategy.triangulate({ V, outward, area_tolerance }, std::move(loop), triangles)) {
 			return false;
 		}
@@ -297,7 +297,7 @@ inline bool cut_mesh_with_plane(
 		const Eigen::RowVector3d &p,
 		const Eigen::RowVector3d &n,
 		Eigen::MatrixX3d &VO, Eigen::MatrixX3i &FO,
-		const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay,
+		const CapStrategy &strategy = delaunay_cap,
 		const Attributes *attributes = nullptr, Attributes *out_attributes = nullptr,
 		double tolerance = 1e-7) {
 	if (!n.allFinite() || n.squaredNorm() == 0) {

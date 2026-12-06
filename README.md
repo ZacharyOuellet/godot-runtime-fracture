@@ -1,6 +1,6 @@
 # Godot Runtime Fracture
 
-A C++ GDExtension for capped plane cuts, impact-driven Voronoi fracture of convex meshes in Godot.
+A C++ GDExtension for capped plane cuts and impact-driven Voronoi fracture of convex meshes in Godot.
 
 ## Build and run
 
@@ -23,7 +23,7 @@ Press **F1** to switch between the plane-cut scene and the fracture lab. In the 
 | --- | --- |
 | **1** | Preview uniform Voronoi fragments |
 | **2** | Preview fragments with impact-biased seeds |
-| **3** | Spawn rigid fragments under Jolt physics |
+| **3** | Spawn rigid fragments with Jolt Physics |
 | **F2** | Toggle wireframe |
 | **R** | Restore the cube |
 

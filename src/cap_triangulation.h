@@ -9,30 +9,28 @@
 #include <utility>
 #include <vector>
 
-namespace CapTriangulation {
-
-using Triangles = std::vector<std::array<int, 3>>;
-
-struct Geometry {
-	const Eigen::MatrixX3d &vertices;
-	const Eigen::RowVector3d &outward;
-	double area_tolerance;
-
-	double turn(int a, int b, int c) const {
-		return (vertices.row(b) - vertices.row(a)).cross(vertices.row(c) - vertices.row(a)).dot(outward);
-	}
-};
-
-class Strategy {
+class CapStrategy {
 public:
-	virtual ~Strategy() = default;
+	using Triangles = std::vector<std::array<int, 3>>;
+
+	struct Geometry {
+		const Eigen::MatrixX3d &vertices;
+		const Eigen::RowVector3d &outward;
+		double area_tolerance;
+
+		double turn(int a, int b, int c) const {
+			return (vertices.row(b) - vertices.row(a)).cross(vertices.row(c) - vertices.row(a)).dot(outward);
+		}
+	};
+
+	virtual ~CapStrategy() = default;
 
 	// Triangulate a simple outward-wound loop using its existing vertex indices.
 	// The caller provides an empty output and discards it on failure.
 	virtual bool triangulate(const Geometry &geometry, std::vector<int> loop, Triangles &caps) const = 0;
 };
 
-class EarClipping final : public Strategy {
+class EarClippingCap final : public CapStrategy {
 public:
 	bool triangulate(const Geometry &geometry, std::vector<int> loop, Triangles &caps) const override {
 		if (loop.size() < 3) {
@@ -72,10 +70,10 @@ public:
 	}
 };
 
-class Delaunay final : public Strategy {
+class DelaunayCap final : public CapStrategy {
 public:
 	bool triangulate(const Geometry &geometry, std::vector<int> loop, Triangles &caps) const override {
-		if (!EarClipping().triangulate(geometry, std::move(loop), caps)) {
+		if (!EarClippingCap().triangulate(geometry, std::move(loop), caps)) {
 			return false;
 		}
 		// Each pass flips one interior diagonal, using positions from the original
@@ -101,10 +99,10 @@ private:
 				}
 				const auto [neighbor, d] = edge->second;
 				if (geometry.turn(c, d, b) <= geometry.area_tolerance ||
-						geometry.turn(d, c, a) <= geometry.area_tolerance) {
+					geometry.turn(d, c, a) <= geometry.area_tolerance) {
 					continue;
 				}
-				// An edge is locally Delaunay when the opposite angles sum to
+				// An edge is locally DelaunayCap when the opposite angles sum to
 				// at most pi. Evaluate the cotangent sum without dividing by area.
 				const double left = (vertices.row(a) - vertices.row(c)).dot(vertices.row(b) - vertices.row(c)) * geometry.turn(b, a, d);
 				const double right = (vertices.row(a) - vertices.row(d)).dot(vertices.row(b) - vertices.row(d)) * geometry.turn(a, b, c);
@@ -120,7 +118,7 @@ private:
 	}
 };
 
-class TriangleFan final : public Strategy {
+class TriangleFanCap final : public CapStrategy {
 public:
 	bool triangulate(const Geometry &geometry, std::vector<int> loop, Triangles &caps) const override {
 		// Try each boundary vertex as the fan origin. Collinear edges or
@@ -141,12 +139,10 @@ public:
 			}
 		}
 		caps.clear();
-		return EarClipping().triangulate(geometry, std::move(loop), caps);
+		return EarClippingCap().triangulate(geometry, std::move(loop), caps);
 	}
 };
 
-inline const Delaunay delaunay;
-inline const EarClipping ear_clipping;
-inline const TriangleFan triangle_fan;
-
-} //namespace CapTriangulation
+inline const DelaunayCap delaunay_cap;
+inline const EarClippingCap ear_clipping_cap;
+inline const TriangleFanCap triangle_fan_cap;

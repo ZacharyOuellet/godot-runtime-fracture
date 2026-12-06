@@ -7,37 +7,39 @@
 #include <godot_cpp/core/property_info.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+using namespace godot;
+
 void DestructibleMesh::_bind_methods() {
-	godot::ClassDB::bind_method(godot::D_METHOD("update_cut", "plane_position", "plane_normal"), &DestructibleMesh::update_cut);
-	godot::ClassDB::bind_method(godot::D_METHOD("update_cuts", "planes"), &DestructibleMesh::update_cuts);
-	godot::ClassDB::bind_method(godot::D_METHOD("fracture", "seed_count", "random_seed"), &DestructibleMesh::fracture, DEFVAL(0));
-	godot::ClassDB::bind_method(godot::D_METHOD("fracture_at", "world_position", "world_direction", "force", "seed_count", "random_seed"),
-			&DestructibleMesh::fracture_at, DEFVAL(0));
-	godot::ClassDB::bind_method(godot::D_METHOD("shatter", "world_position", "world_direction", "force", "seed_count", "random_seed"),
-			&DestructibleMesh::shatter, DEFVAL(0));
-	godot::ClassDB::bind_method(godot::D_METHOD("set_impact_focus", "focus"), &DestructibleMesh::set_impact_focus);
-	godot::ClassDB::bind_method(godot::D_METHOD("get_impact_focus"), &DestructibleMesh::get_impact_focus);
-	godot::ClassDB::bind_method(godot::D_METHOD("set_impact_directionality", "directionality"), &DestructibleMesh::set_impact_directionality);
-	godot::ClassDB::bind_method(godot::D_METHOD("get_impact_directionality"), &DestructibleMesh::get_impact_directionality);
-	godot::ClassDB::bind_method(godot::D_METHOD("set_interior_material", "material"), &DestructibleMesh::set_interior_material);
-	godot::ClassDB::bind_method(godot::D_METHOD("get_interior_material"), &DestructibleMesh::get_interior_material);
-	godot::ClassDB::bind_method(godot::D_METHOD("set_cap_triangulation", "mode"), &DestructibleMesh::set_cap_triangulation);
-	godot::ClassDB::bind_method(godot::D_METHOD("get_cap_triangulation"), &DestructibleMesh::get_cap_triangulation);
-	godot::ClassDB::bind_method(godot::D_METHOD("set_use_delaunay_caps", "enabled"), &DestructibleMesh::set_use_delaunay_caps);
-	godot::ClassDB::bind_method(godot::D_METHOD("get_use_delaunay_caps"), &DestructibleMesh::get_use_delaunay_caps);
+	ClassDB::bind_method(D_METHOD("update_cut", "plane_position", "plane_normal"), &DestructibleMesh::update_cut);
+	ClassDB::bind_method(D_METHOD("update_cuts", "planes"), &DestructibleMesh::update_cuts);
+	ClassDB::bind_method(D_METHOD("fracture", "seed_count", "random_seed"), &DestructibleMesh::fracture, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("fracture_at", "world_position", "world_direction", "force", "seed_count", "random_seed"),
+						 &DestructibleMesh::fracture_at, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("shatter", "world_position", "world_direction", "force", "seed_count", "random_seed"),
+						 &DestructibleMesh::shatter, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("set_impact_focus", "focus"), &DestructibleMesh::set_impact_focus);
+	ClassDB::bind_method(D_METHOD("get_impact_focus"), &DestructibleMesh::get_impact_focus);
+	ClassDB::bind_method(D_METHOD("set_impact_directionality", "directionality"), &DestructibleMesh::set_impact_directionality);
+	ClassDB::bind_method(D_METHOD("get_impact_directionality"), &DestructibleMesh::get_impact_directionality);
+	ClassDB::bind_method(D_METHOD("set_interior_material", "material"), &DestructibleMesh::set_interior_material);
+	ClassDB::bind_method(D_METHOD("get_interior_material"), &DestructibleMesh::get_interior_material);
+	ClassDB::bind_method(D_METHOD("set_cap_triangulation", "mode"), &DestructibleMesh::set_cap_triangulation);
+	ClassDB::bind_method(D_METHOD("get_cap_triangulation"), &DestructibleMesh::get_cap_triangulation);
+	ClassDB::bind_method(D_METHOD("set_use_delaunay_caps", "enabled"), &DestructibleMesh::set_use_delaunay_caps);
+	ClassDB::bind_method(D_METHOD("get_use_delaunay_caps"), &DestructibleMesh::get_use_delaunay_caps);
 	BIND_ENUM_CONSTANT(CAP_DELAUNAY);
 	BIND_ENUM_CONSTANT(CAP_EAR_CLIPPING);
 	BIND_ENUM_CONSTANT(CAP_TRIANGLE_FAN);
-	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::INT, "cap_triangulation", godot::PROPERTY_HINT_ENUM, "Delaunay,Ear Clipping,Triangle Fan"),
-			"set_cap_triangulation", "get_cap_triangulation");
-	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::BOOL, "use_delaunay_caps", godot::PROPERTY_HINT_NONE, "", godot::PROPERTY_USAGE_NONE),
-			"set_use_delaunay_caps", "get_use_delaunay_caps");
-	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::FLOAT, "impact_focus", godot::PROPERTY_HINT_RANGE, "0,1,0.01"),
-			"set_impact_focus", "get_impact_focus");
-	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::FLOAT, "impact_directionality", godot::PROPERTY_HINT_RANGE, "0,1,0.01"),
-			"set_impact_directionality", "get_impact_directionality");
-	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::OBJECT, "interior_material", godot::PROPERTY_HINT_RESOURCE_TYPE, "Material"),
-			"set_interior_material", "get_interior_material");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "cap_triangulation", PROPERTY_HINT_ENUM, "Delaunay,Ear Clipping,Triangle Fan"),
+				 "set_cap_triangulation", "get_cap_triangulation");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "use_delaunay_caps", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NONE),
+				 "set_use_delaunay_caps", "get_use_delaunay_caps");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "impact_focus", PROPERTY_HINT_RANGE, "0,1,0.01"),
+				 "set_impact_focus", "get_impact_focus");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "impact_directionality", PROPERTY_HINT_RANGE, "0,1,0.01"),
+				 "set_impact_directionality", "get_impact_directionality");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "interior_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
+				 "set_interior_material", "get_interior_material");
 }
 
 void DestructibleMesh::set_cap_triangulation(CapTriangulationMode p_mode) {
@@ -80,11 +82,11 @@ double DestructibleMesh::get_impact_directionality() const {
 	return impact_directionality;
 }
 
-void DestructibleMesh::set_interior_material(const godot::Ref<godot::Material> &p_material) {
+void DestructibleMesh::set_interior_material(const Ref<Material> &p_material) {
 	interior_material = p_material;
 }
 
-godot::Ref<godot::Material> DestructibleMesh::get_interior_material() const {
+Ref<Material> DestructibleMesh::get_interior_material() const {
 	return interior_material;
 }
 
@@ -101,7 +103,7 @@ void DestructibleMesh::init_mesh() {
 		return;
 	}
 
-	godot::RenderingServer::get_singleton()->set_debug_generate_wireframes(true);
+	RenderingServer::get_singleton()->set_debug_generate_wireframes(true);
 	source_mesh = get_mesh();
 	if (source_mesh.is_valid()) {
 		MeshUtils::to_igl_mesh(source_mesh, original_V, original_F, &original_attributes);
@@ -113,17 +115,13 @@ void DestructibleMesh::init_mesh() {
 	set_mesh(source_mesh);
 }
 
-void DestructibleMesh::update_cut(const godot::Vector3 &p_plane_position, const godot::Vector3 &p_plane_normal) {
-	if (original_F.rows() == 0) {
-		return;
-	}
-	const godot::Plane plane(p_plane_normal, p_plane_normal.dot(p_plane_position));
-	ERR_FAIL_COND_MSG(!plane.is_finite() || plane.normal == godot::Vector3(), "Cut planes must be finite and have a nonzero normal.");
-	clip_with_plane(plane, get_global_transform(), original_V, original_F, original_attributes, V, F, attributes);
-	display_mesh();
+void DestructibleMesh::update_cut(const Vector3 &p_plane_position, const Vector3 &p_plane_normal) {
+	TypedArray<Plane> planes;
+	planes.append(Plane(p_plane_normal, p_plane_normal.dot(p_plane_position)));
+	update_cuts(planes);
 }
 
-void DestructibleMesh::update_cuts(const godot::TypedArray<godot::Plane> &p_planes) {
+void DestructibleMesh::update_cuts(const TypedArray<Plane> &p_planes) {
 	if (p_planes.is_empty()) {
 		if (source_mesh.is_valid()) {
 			set_mesh(source_mesh);
@@ -134,35 +132,32 @@ void DestructibleMesh::update_cuts(const godot::TypedArray<godot::Plane> &p_plan
 		return;
 	}
 	for (int64_t i = 0; i < p_planes.size(); ++i) {
-		const godot::Plane plane = p_planes[i];
-		ERR_FAIL_COND_MSG(!plane.is_finite() || plane.normal == godot::Vector3(), "Cut planes must be finite and have a nonzero normal.");
+		const Plane plane = p_planes[i];
+		ERR_FAIL_COND_MSG(!plane.is_finite() || plane.normal == Vector3(), "Cut planes must be finite and have a nonzero normal.");
 	}
 
-	const godot::Transform3D transform = get_global_transform();
-	const Eigen::MatrixX3d *vertices = &original_V;
-	const Eigen::MatrixX3i *faces = &original_F;
-	const MeshUtils::Attributes *face_attributes = &original_attributes;
+	const Transform3D transform = get_global_transform();
+	Eigen::MatrixX3d vertices = original_V;
+	Eigen::MatrixX3i faces = original_F;
+	MeshUtils::Attributes attributes = original_attributes;
 	Eigen::MatrixX3d next_vertices;
 	Eigen::MatrixX3i next_faces;
 	MeshUtils::Attributes next_attributes;
-	for (int64_t i = 0; i < p_planes.size() && faces->rows() > 0; ++i) {
-		clip_with_plane(p_planes[i], transform, *vertices, *faces, *face_attributes, next_vertices, next_faces, next_attributes);
-		V.swap(next_vertices);
-		F.swap(next_faces);
+	for (int64_t i = 0; i < p_planes.size() && faces.rows() > 0; ++i) {
+		clip_with_plane(p_planes[i], transform, vertices, faces, attributes, next_vertices, next_faces, next_attributes);
+		vertices.swap(next_vertices);
+		faces.swap(next_faces);
 		attributes.swap(next_attributes);
-		vertices = &V;
-		faces = &F;
-		face_attributes = &attributes;
 	}
-	display_mesh();
+	set_mesh(MeshUtils::toArrayMesh(vertices, faces, &attributes, source_mesh, interior_material));
 }
 
-void DestructibleMesh::clip_with_plane(const godot::Plane &p_plane, const godot::Transform3D &p_transform,
-		const Eigen::MatrixX3d &p_vertices, const Eigen::MatrixX3i &p_faces,
-		const MeshUtils::Attributes &p_attributes, Eigen::MatrixX3d &r_vertices,
-		Eigen::MatrixX3i &r_faces, MeshUtils::Attributes &r_attributes) const {
+void DestructibleMesh::clip_with_plane(const Plane &p_plane, const Transform3D &p_transform,
+									   const Eigen::MatrixX3d &p_vertices, const Eigen::MatrixX3i &p_faces,
+									   const MeshUtils::Attributes &p_attributes, Eigen::MatrixX3d &r_vertices,
+									   Eigen::MatrixX3i &r_faces, MeshUtils::Attributes &r_attributes) const {
 	// Substitute world_position = basis * local_position + origin into n.dot(world_position) = d.
-	const godot::Vector3 local_normal = p_transform.basis.xform_inv(p_plane.normal);
+	const Vector3 local_normal = p_transform.basis.xform_inv(p_plane.normal);
 	const Eigen::RowVector3d normal(local_normal.x, local_normal.y, local_normal.z);
 	const double distance = p_plane.d - p_plane.normal.dot(p_transform.origin);
 	Eigen::RowVector3d position = Eigen::RowVector3d::Zero();
@@ -171,50 +166,50 @@ void DestructibleMesh::clip_with_plane(const godot::Plane &p_plane, const godot:
 	}
 
 	MeshUtils::cut_mesh_with_plane(p_vertices, p_faces, position, normal, r_vertices, r_faces,
-			get_cap_strategy(), &p_attributes, &r_attributes);
+								   get_cap_strategy(), &p_attributes, &r_attributes);
 }
 
-const CapTriangulation::Strategy &DestructibleMesh::get_cap_strategy() const {
-	const CapTriangulation::Strategy *const strategies[] = {
-		&CapTriangulation::delaunay,
-		&CapTriangulation::ear_clipping,
-		&CapTriangulation::triangle_fan,
+const CapStrategy &DestructibleMesh::get_cap_strategy() const {
+	const CapStrategy *const strategies[] = {
+		&delaunay_cap,
+		&ear_clipping_cap,
+		&triangle_fan_cap,
 	};
 	return *strategies[cap_triangulation];
 }
 
-godot::TypedArray<godot::ArrayMesh> DestructibleMesh::fracture(int p_seed_count, int64_t p_random_seed) const {
+TypedArray<ArrayMesh> DestructibleMesh::fracture(int p_seed_count, int64_t p_random_seed) const {
 	return fracture_with_pattern(p_seed_count, p_random_seed, {});
 }
 
-godot::TypedArray<godot::ArrayMesh> DestructibleMesh::fracture_at(const godot::Vector3 &p_world_position,
-		const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed) const {
-	const godot::TypedArray<godot::ArrayMesh> empty;
+TypedArray<ArrayMesh> DestructibleMesh::fracture_at(const Vector3 &p_world_position,
+													const Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed) const {
+	const TypedArray<ArrayMesh> empty;
 	ERR_FAIL_COND_V_MSG(!is_inside_tree(), empty, "The fracture source must be inside the scene tree.");
-	ERR_FAIL_COND_V_MSG(!p_world_position.is_finite() || !p_world_direction.is_finite() || p_world_direction == godot::Vector3() ||
-					!std::isfinite(p_force) || p_force < 0,
-			empty, "An impact requires a finite position, nonzero direction and nonnegative force.");
-	const godot::Transform3D transform = get_global_transform();
+	ERR_FAIL_COND_V_MSG(!p_world_position.is_finite() || !p_world_direction.is_finite() || p_world_direction == Vector3() ||
+								!std::isfinite(p_force) || p_force < 0,
+						empty, "An impact requires a finite position, nonzero direction and nonnegative force.");
+	const Transform3D transform = get_global_transform();
 	ERR_FAIL_COND_V_MSG(!transform.is_finite() || transform.basis.determinant() == 0, empty, "The fracture source transform must be invertible.");
-	const godot::Transform3D inverse = transform.affine_inverse();
-	const godot::Vector3 contact = inverse.xform(p_world_position);
-	const godot::Vector3 direction = inverse.basis.xform(p_world_direction);
-	const VoronoiFracture::Point local_direction(direction.x, direction.y, direction.z);
+	const Transform3D inverse = transform.affine_inverse();
+	const Vector3 contact = inverse.xform(p_world_position);
+	const Vector3 direction = inverse.basis.xform(p_world_direction);
+	const Eigen::RowVector3d local_direction(direction.x, direction.y, direction.z);
 	ERR_FAIL_COND_V_MSG(!contact.is_finite() || !local_direction.allFinite() || local_direction.squaredNorm() == 0,
-			empty, "The impact could not be transformed into mesh-local space.");
-	const VoronoiFracture::ImpactPattern pattern{
+						empty, "The impact could not be transformed into mesh-local space.");
+	const ImpactPattern pattern{
 		{ contact.x, contact.y, contact.z }, local_direction.normalized(), p_force / (1.0 + p_force), impact_focus, impact_directionality
 	};
 	return fracture_with_pattern(p_seed_count, p_random_seed, pattern);
 }
 
-godot::TypedArray<godot::ArrayMesh> DestructibleMesh::fracture_with_pattern(int p_seed_count, int64_t p_random_seed,
-		const VoronoiFracture::ImpactPattern &p_pattern) const {
-	godot::TypedArray<godot::ArrayMesh> fragments;
+TypedArray<ArrayMesh> DestructibleMesh::fracture_with_pattern(int p_seed_count, int64_t p_random_seed,
+															  const ImpactPattern &p_pattern) const {
+	TypedArray<ArrayMesh> fragments;
 	ERR_FAIL_COND_V_MSG(p_seed_count < 1 || p_seed_count > 128, fragments, "Seed count must be between 1 and 128.");
-	VoronoiFracture::ConvexSource source(original_V, original_F);
-	ERR_FAIL_COND_V_MSG(!source.prepare(), fragments, "Fracture requires a closed, outward-wound convex source mesh.");
-	const auto seeds = VoronoiFracture::sample_seeds(source, p_seed_count, p_random_seed, p_pattern);
+	ConvexSource source(original_V, original_F);
+	ERR_FAIL_COND_V_MSG(!source.prepare(), fragments, "Could not prepare the source mesh for fracture.");
+	const auto seeds = sample_seeds(source, p_seed_count, p_random_seed, p_pattern);
 	ERR_FAIL_COND_V_MSG(seeds.size() != size_t(p_seed_count), fragments, "Could not sample distinct interior seeds.");
 
 	double total_volume = 0;
@@ -222,45 +217,44 @@ godot::TypedArray<godot::ArrayMesh> DestructibleMesh::fracture_with_pattern(int 
 		Eigen::MatrixX3d vertices;
 		Eigen::MatrixX3i faces;
 		MeshUtils::Attributes face_attributes;
-		const auto build_cell = [&](const CapTriangulation::Strategy &strategy) {
+		const auto build_cell = [&](const CapStrategy &strategy) {
 			vertices = original_V;
 			faces = original_F;
 			face_attributes = original_attributes;
 			Eigen::MatrixX3d next_vertices;
 			Eigen::MatrixX3i next_faces;
 			MeshUtils::Attributes next_attributes;
-			const bool clipped = VoronoiFracture::clip_cell(seeds, index, [&](const Eigen::RowVector3d &position, const Eigen::RowVector3d &normal) {
-				if (((vertices.rowwise() - position) * normal.transpose()).minCoeff() < -source.tolerance) {
-					if (!MeshUtils::cut_mesh_with_plane(vertices, faces, position, normal, next_vertices, next_faces,
-								strategy, &face_attributes, &next_attributes, source.tolerance)) {
-						return false;
-					}
-					vertices.swap(next_vertices);
-					faces.swap(next_faces);
-					face_attributes.swap(next_attributes);
+			for (size_t neighbor : nearest_seeds(seeds, index)) {
+				if (neighbor == index) {
+					continue;
 				}
-				return faces.rows() > 0;
-			});
-			if (!clipped) {
-				return 0.0;
+				const Eigen::RowVector3d midpoint = 0.5 * (seeds[index] + seeds[neighbor]);
+				const Eigen::RowVector3d normal = (seeds[index] - seeds[neighbor]).normalized();
+				if (((vertices.rowwise() - midpoint) * normal.transpose()).minCoeff() >= -source.tolerance) {
+					continue;
+				}
+				if (!MeshUtils::cut_mesh_with_plane(vertices, faces, midpoint, normal, next_vertices, next_faces,
+													strategy, &face_attributes, &next_attributes, source.tolerance) ||
+					next_faces.rows() == 0) {
+					return 0.0;
+				}
+				vertices.swap(next_vertices);
+				faces.swap(next_faces);
+				face_attributes.swap(next_attributes);
 			}
-			VoronoiFracture::weld_output<godot::real_t>(vertices, faces, &face_attributes);
-			return VoronoiFracture::closed_volume<godot::real_t>(vertices, faces);
+			weld_output<real_t>(vertices, faces, &face_attributes);
+			return closed_volume<real_t>(vertices, faces);
 		};
 		double fragment_volume = build_cell(get_cap_strategy());
 		if (fragment_volume <= 0 && cap_triangulation != CAP_DELAUNAY) {
 			// A different choice of intermediate cap diagonals can avoid slivers.
-			fragment_volume = build_cell(CapTriangulation::delaunay);
+			fragment_volume = build_cell(delaunay_cap);
 		}
-		ERR_FAIL_COND_V_MSG(!(fragment_volume > 0), godot::TypedArray<godot::ArrayMesh>(), "A Voronoi cell failed to produce a closed fragment.");
+		ERR_FAIL_COND_V_MSG(!(fragment_volume > 0), TypedArray<ArrayMesh>(), "A Voronoi cell failed to produce a closed fragment.");
 		total_volume += fragment_volume;
 		fragments.append(MeshUtils::toArrayMesh(vertices, faces, &face_attributes, source_mesh, interior_material));
 	}
 	ERR_FAIL_COND_V_MSG(std::abs(total_volume - source.volume) > source.volume * 1e-5,
-			godot::TypedArray<godot::ArrayMesh>(), "Voronoi fragments did not conserve the source volume.");
+						TypedArray<ArrayMesh>(), "Voronoi fragments did not conserve the source volume.");
 	return fragments;
-}
-
-void DestructibleMesh::display_mesh() {
-	set_mesh(MeshUtils::toArrayMesh(V, F, &attributes, source_mesh, interior_material));
 }

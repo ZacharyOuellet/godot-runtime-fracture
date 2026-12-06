@@ -5,11 +5,10 @@
 #include <godot_cpp/core/error_macros.hpp>
 #include <godot_cpp/core/object.hpp>
 
-#include <cmath>
 #include <limits>
 
 godot::TypedArray<godot::RigidBody3D> DestructibleMesh::shatter(const godot::Vector3 &p_world_position,
-		const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed) {
+																const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed) {
 	using namespace godot;
 	TypedArray<RigidBody3D> bodies;
 	Node *parent = get_parent();
@@ -29,7 +28,6 @@ godot::TypedArray<godot::RigidBody3D> DestructibleMesh::shatter(const godot::Vec
 		Ref<ConvexPolygonShape3D> collider;
 		Vector3 local_center;
 		Vector3 world_center;
-		real_t mass;
 	};
 	std::vector<FragmentShape> shapes;
 	shapes.reserve(meshes.size());
@@ -53,18 +51,12 @@ godot::TypedArray<godot::RigidBody3D> DestructibleMesh::shatter(const godot::Vec
 			ERR_FAIL_COND_V_MSG(!point.is_finite(), bodies, "Fragment collision points exceed the physics precision.");
 			points.set(j, point);
 		}
-		double six_volume = 0.0;
-		for (int64_t j = 0; j < points.size(); j += 3) {
-			six_volume += points[j].dot(points[j + 1].cross(points[j + 2]));
-		}
-		const double volume = std::abs(six_volume) / 6.0;
 		const Vector3 world_center = source_transform.xform(center);
-		ERR_FAIL_COND_V_MSG(!world_center.is_finite() || !(volume > 0) || !std::isfinite(volume),
-				bodies, "The transformed fragment must have finite, nonzero collision volume.");
+		ERR_FAIL_COND_V_MSG(!world_center.is_finite(), bodies, "Fragment position exceeds the physics precision.");
 		Ref<ConvexPolygonShape3D> collider;
 		collider.instantiate();
 		collider->set_points(points);
-		shapes.push_back({ collider, center, world_center, static_cast<real_t>(std::max(0.001, volume)) });
+		shapes.push_back({ collider, center, world_center });
 	}
 
 	fragment_ids.clear();
@@ -82,10 +74,7 @@ godot::TypedArray<godot::RigidBody3D> DestructibleMesh::shatter(const godot::Vec
 		body->add_child(collision);
 		body->set_as_top_level(true);
 		body->set_transform(Transform3D(Basis(), shape.world_center));
-		body->set_mass(shape.mass);
-		body->set_use_continuous_collision_detection(true);
-		const Vector3 spread = (shape.world_center - p_world_position).normalized();
-		body->set_linear_velocity((direction + 0.25 * spread).normalized() * static_cast<real_t>(p_force));
+		body->set_linear_velocity(direction * static_cast<real_t>(p_force));
 		parent->add_child(body);
 		fragment_ids.emplace_back(body->get_instance_id());
 		bodies.append(body);

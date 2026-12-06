@@ -9,7 +9,7 @@ const TARGET_LAYER := 2
 @onready var source: DestructibleMesh = $FractureTarget
 @onready var source_collider: CollisionShape3D = $FractureTarget/Collider/Shape
 @onready var camera: Camera3D = $Camera3D
-@onready var status: Label = $Controls/Panel/Margin/Rows/Status
+@onready var status: Label = $Controls/Rows/Status
 
 var fracture_mode := FractureMode.UNIFORM
 var fragments: Array[RigidBody3D] = []
@@ -37,10 +37,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_tree().change_scene_to_file("res://example.tscn")
 			KEY_F2:
 				var viewport := get_viewport()
-				if viewport.debug_draw == Viewport.DEBUG_DRAW_WIREFRAME:
-					viewport.debug_draw = Viewport.DEBUG_DRAW_DISABLED
-				else:
-					viewport.debug_draw = Viewport.DEBUG_DRAW_WIREFRAME
+				var wireframe := viewport.debug_draw == Viewport.DEBUG_DRAW_WIREFRAME
+				viewport.debug_draw = Viewport.DEBUG_DRAW_DISABLED if wireframe else Viewport.DEBUG_DRAW_WIREFRAME
 			KEY_R:
 				_reset_target()
 		_update_status()
@@ -111,4 +109,4 @@ func _update_status(result := "") -> void:
 	var modes := ["Uniform seeds", "Impact seeds", "Rigid-body fracture"]
 	status.text = modes[fracture_mode]
 	if not result.is_empty():
-		status.text += "  ·  " + result
+		status.text += " - " + result
