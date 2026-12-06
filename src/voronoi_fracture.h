@@ -1,5 +1,7 @@
 #pragma once
 
+#include "mesh_attributes.h"
+
 #include <Eigen/Dense>
 #include <algorithm>
 #include <array>
@@ -63,7 +65,7 @@ double closed_volume(const Eigen::MatrixX3d &vertices, const Eigen::MatrixX3i &f
 		const auto second = (vertices.row(faces(i, 2)).template cast<Scalar>() -
 				vertices.row(faces(i, 0)).template cast<Scalar>())
 									.eval();
-		if (first.cross(second).squaredNorm() == 0) {
+		if (first.cross(second).cwiseAbs().maxCoeff() == 0) {
 			return 0;
 		}
 		volume += a.dot(b.cross(c)) / 6.0;
@@ -86,7 +88,7 @@ double closed_volume(const Eigen::MatrixX3d &vertices, const Eigen::MatrixX3i &f
 // Two distinct intersections in double precision can coincide in Godot's
 // vertex format. Weld the exported coordinates before checking the cell.
 template <typename Scalar>
-void weld_output(Eigen::MatrixX3d &vertices, Eigen::MatrixX3i &faces) {
+void weld_output(Eigen::MatrixX3d &vertices, Eigen::MatrixX3i &faces, MeshUtils::Attributes *attributes = nullptr) {
 	std::map<std::array<Scalar, 3>, int> welded;
 	std::vector<int> indices(vertices.rows());
 	Eigen::Index vertex_count = 0;
@@ -106,10 +108,17 @@ void weld_output(Eigen::MatrixX3d &vertices, Eigen::MatrixX3i &faces) {
 		const int b = indices[faces(i, 1)];
 		const int c = indices[faces(i, 2)];
 		if (a != b && b != c && c != a) {
-			faces.row(face_count++) << a, b, c;
+			faces.row(face_count) << a, b, c;
+			if (attributes && face_count != i) {
+				(*attributes)[face_count] = std::move((*attributes)[i]);
+			}
+			++face_count;
 		}
 	}
 	faces.conservativeResize(face_count, Eigen::NoChange);
+	if (attributes) {
+		attributes->resize(face_count);
+	}
 }
 
 inline bool ConvexSource::prepare() {

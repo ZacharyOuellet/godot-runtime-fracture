@@ -5,6 +5,7 @@
 	</brief_description>
 	<description>
 		Each call to [method update_cut] or [method update_cuts] starts from the source mesh captured when the node becomes ready. The cut planes are in world space. The [member cap_triangulation] property selects how cut boundaries are closed. Caps support simple boundary loops with consistent source winding and shared edges. Cross-sections with holes or ambiguous boundaries can remain open.
+		Clipped exterior faces keep the source UVs and surface materials. Caps use plane-projected UVs at one texture repeat per mesh-local unit, with matching coordinates on either side of a shared fracture plane. Caps are emitted as a separate surface and can use [member interior_material].
 	</description>
 	<tutorials>
 	</tutorials>
@@ -71,6 +72,9 @@
 		</member>
 		<member name="impact_focus" type="float" setter="set_impact_focus" getter="get_impact_focus" default="0.8">
 			Increases the share of samples placed near the impact point. Range is 0 to 1.
+		</member>
+		<member name="interior_material" type="Material" setter="set_interior_material" getter="get_interior_material">
+			Material for newly generated caps. If empty, caps use the first source surface's material.
 		</member>
 		<member name="use_delaunay_caps" type="bool" setter="set_use_delaunay_caps" getter="get_use_delaunay_caps" default="true" deprecated="Use the cap_triangulation property instead.">
 			Setting this property selects Delaunay when enabled and ear clipping when disabled.
