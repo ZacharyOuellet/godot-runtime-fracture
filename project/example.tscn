@@ -39,12 +39,13 @@ mesh = SubResource("BoxMesh_n51mc")
 script = ExtResource("1_wcwec")
 
 [node name="CutPlane" type="MeshInstance3D" parent="." unique_id=2044398688]
-transform = Transform3D(1, 0, 0, 0, 0.38762057, -0.92181903, 0, 0.92181903, 0.38762057, 0, 0, 0)
+transform = Transform3D(0.40562254, -0.4561192, -0.7921023, -0.12904198, 0.82933843, -0.5436415, 0.90488595, 0.32272762, 0.2775398, -0.06150961, -0.74002695, 0.8151002)
 mesh = SubResource("QuadMesh_npwjr")
 surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
 script = ExtResource("1_8lvy3")
 amplitude = 3.0
 speed = 1.0
+stop = true
 
 [node name="FlyCamera" type="CharacterBody3D" parent="." unique_id=1764508149]
 script = ExtResource("2_n51mc")
