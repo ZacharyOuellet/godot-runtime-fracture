@@ -1,11 +1,11 @@
 #pragma once
 
-#include <igl/edge_lengths.h>
-#include <igl/intrinsic_delaunay_triangulation.h>
 #include <Eigen/Dense>
 
 #include <algorithm>
 #include <array>
+#include <limits>
+#include <map>
 #include <utility>
 #include <vector>
 
@@ -78,33 +78,45 @@ public:
 		if (!EarClipping().triangulate(geometry, std::move(loop), caps)) {
 			return false;
 		}
-		const Eigen::Index triangle_count = caps.size();
-		if (triangle_count == 1) {
-			return true;
-		}
-
-		// With only this loop's cap faces in the input, libigl flips interior
-		// diagonals and leaves every edge shared with the shell constrained.
-		Eigen::MatrixX3i initial_faces(triangle_count, 3), delaunay_faces;
-		for (Eigen::Index i = 0; i < triangle_count; ++i) {
-			const auto &triangle = caps[i];
-			initial_faces.row(i) << triangle[0], triangle[1], triangle[2];
-		}
-		Eigen::MatrixX3d lengths, delaunay_lengths;
-		igl::edge_lengths(geometry.vertices, initial_faces, lengths);
-		igl::intrinsic_delaunay_triangulation(lengths, initial_faces, delaunay_lengths, delaunay_faces);
-
-		// Keep the ear-clipped faces if the flipped result degenerates in the plane.
-		bool valid = delaunay_lengths.allFinite();
-		for (Eigen::Index i = 0; valid && i < triangle_count; ++i) {
-			valid = geometry.turn(delaunay_faces(i, 0), delaunay_faces(i, 1), delaunay_faces(i, 2)) > geometry.area_tolerance;
-		}
-		if (valid) {
-			for (Eigen::Index i = 0; i < triangle_count; ++i) {
-				caps[i] = { delaunay_faces(i, 0), delaunay_faces(i, 1), delaunay_faces(i, 2) };
-			}
+		// Each pass flips one interior diagonal, using positions from the original
+		// plane. Boundary edges have no second face and cannot be flipped.
+		const size_t flip_limit = caps.size() * caps.size();
+		for (size_t i = 0; i < flip_limit && flip_diagonal(geometry, caps); ++i) {
 		}
 		return true;
+	}
+
+private:
+	static bool flip_diagonal(const Geometry &geometry, Triangles &caps) {
+		const auto &vertices = geometry.vertices;
+		std::map<std::pair<int, int>, std::pair<size_t, int>> edges;
+		for (size_t face = 0; face < caps.size(); ++face) {
+			for (int k = 0; k < 3; ++k) {
+				const int a = caps[face][k];
+				const int b = caps[face][(k + 1) % 3];
+				const int c = caps[face][(k + 2) % 3];
+				const auto [edge, inserted] = edges.try_emplace(std::minmax(a, b), face, c);
+				if (inserted) {
+					continue;
+				}
+				const auto [neighbor, d] = edge->second;
+				if (geometry.turn(c, d, b) <= geometry.area_tolerance ||
+						geometry.turn(d, c, a) <= geometry.area_tolerance) {
+					continue;
+				}
+				// An edge is locally Delaunay when the opposite angles sum to
+				// at most pi. Evaluate the cotangent sum without dividing by area.
+				const double left = (vertices.row(a) - vertices.row(c)).dot(vertices.row(b) - vertices.row(c)) * geometry.turn(b, a, d);
+				const double right = (vertices.row(a) - vertices.row(d)).dot(vertices.row(b) - vertices.row(d)) * geometry.turn(a, b, c);
+				const double roundoff = 64 * std::numeric_limits<double>::epsilon() * (std::abs(left) + std::abs(right));
+				if (left + right < -roundoff) {
+					caps[face] = { c, d, b };
+					caps[neighbor] = { d, c, a };
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 };
 
