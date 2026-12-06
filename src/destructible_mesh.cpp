@@ -13,6 +13,8 @@ void DestructibleMesh::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("fracture", "seed_count", "random_seed"), &DestructibleMesh::fracture, DEFVAL(0));
 	godot::ClassDB::bind_method(godot::D_METHOD("fracture_at", "world_position", "world_direction", "force", "seed_count", "random_seed"),
 			&DestructibleMesh::fracture_at, DEFVAL(0));
+	godot::ClassDB::bind_method(godot::D_METHOD("shatter", "world_position", "world_direction", "force", "seed_count", "random_seed"),
+			&DestructibleMesh::shatter, DEFVAL(0));
 	godot::ClassDB::bind_method(godot::D_METHOD("set_impact_focus", "focus"), &DestructibleMesh::set_impact_focus);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_impact_focus"), &DestructibleMesh::get_impact_focus);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_impact_directionality", "directionality"), &DestructibleMesh::set_impact_directionality);

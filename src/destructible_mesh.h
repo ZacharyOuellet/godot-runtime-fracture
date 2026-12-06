@@ -3,8 +3,11 @@
 #include "Eigen/Dense"
 #include "godot_cpp/classes/array_mesh.hpp"
 #include "godot_cpp/classes/mesh_instance3d.hpp"
+#include "godot_cpp/classes/rigid_body3d.hpp"
+#include "godot_cpp/core/object_id.hpp"
 #include "godot_cpp/variant/plane.hpp"
 #include "godot_cpp/variant/typed_array.hpp"
+#include <vector>
 
 namespace CapTriangulation {
 class Strategy;
@@ -37,6 +40,7 @@ private:
 	CapTriangulationMode cap_triangulation = CAP_DELAUNAY;
 	double impact_focus = 0.8;
 	double impact_directionality = 0.45;
+	std::vector<godot::ObjectID> fragment_ids;
 
 	void init_mesh();
 	void display_mesh();
@@ -70,6 +74,8 @@ public:
 	godot::TypedArray<godot::ArrayMesh> fracture(int p_seed_count, int64_t p_random_seed = 0) const;
 	godot::TypedArray<godot::ArrayMesh> fracture_at(const godot::Vector3 &p_world_position,
 			const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed = 0) const;
+	godot::TypedArray<godot::RigidBody3D> shatter(const godot::Vector3 &p_world_position,
+			const godot::Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed = 0);
 };
 
 VARIANT_ENUM_CAST(DestructibleMesh::CapTriangulationMode);

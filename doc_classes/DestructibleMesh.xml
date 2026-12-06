@@ -28,6 +28,17 @@
 				Returns capped Voronoi meshes in source-local coordinates, as in [method fracture]. The impact point and direction are in world space. Force is a nonnegative pattern strength. Greater force increases the influence of [member impact_focus] and [member impact_directionality]. Zero force gives the same result as [method fracture] with the same seed.
 			</description>
 		</method>
+		<method name="shatter">
+			<return type="RigidBody3D[]" />
+			<param index="0" name="world_position" type="Vector3" />
+			<param index="1" name="world_direction" type="Vector3" />
+			<param index="2" name="force" type="float" />
+			<param index="3" name="seed_count" type="int" />
+			<param index="4" name="random_seed" type="int" default="0" />
+			<description>
+				Generates impact-driven fragments as in [method fracture_at] and adds them as sibling rigid bodies with convex collision shapes. The source hides after a successful spawn. The force also sets the initial fragment speed, with a small spread away from the contact. Zero force leaves gravity and contacts to drive motion. Disable any separate collider for the intact object. To reuse the source, free the returned bodies and show the source again.
+			</description>
+		</method>
 		<method name="update_cut">
 			<return type="void" />
 			<param index="0" name="plane_position" type="Vector3" />
