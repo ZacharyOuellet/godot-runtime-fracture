@@ -4,6 +4,8 @@
 #include "godot_cpp/classes/surface_tool.hpp"
 #include <godot_cpp/classes/rendering_server.hpp>
 
+#include <igl/edge_lengths.h>
+#include <igl/intrinsic_delaunay_triangulation.h>
 #include <igl/per_face_normals.h>
 #include <igl/remove_duplicate_vertices.h>
 #include <Eigen/Dense>
@@ -189,6 +191,7 @@ bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
 			return false;
 		}
 
+		const size_t first_triangle = caps.size();
 		// Clip ears while retaining collinear boundary vertices shared with the shell.
 		while (loop.size() > 3) {
 			size_t i = 0;
@@ -219,6 +222,33 @@ bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
 			return false;
 		}
 		caps.push_back({ loop[0], loop[1], loop[2] });
+
+		const Eigen::Index triangle_count = caps.size() - first_triangle;
+		if (triangle_count == 1) {
+			continue;
+		}
+
+		// With only this loop's cap faces in the input, libigl flips interior
+		// diagonals and leaves every edge shared with the shell constrained.
+		Eigen::MatrixX3i initial_faces(triangle_count, 3), delaunay_faces;
+		for (Eigen::Index i = 0; i < triangle_count; ++i) {
+			const auto &triangle = caps[first_triangle + i];
+			initial_faces.row(i) << triangle[0], triangle[1], triangle[2];
+		}
+		Eigen::MatrixX3d lengths, delaunay_lengths;
+		igl::edge_lengths(V, initial_faces, lengths);
+		igl::intrinsic_delaunay_triangulation(lengths, initial_faces, delaunay_lengths, delaunay_faces);
+
+		// Keep the ear-clipped faces if the flipped result degenerates in the plane.
+		bool valid = delaunay_lengths.allFinite();
+		for (Eigen::Index i = 0; valid && i < triangle_count; ++i) {
+			valid = turn(delaunay_faces(i, 0), delaunay_faces(i, 1), delaunay_faces(i, 2)) > area_tolerance;
+		}
+		if (valid) {
+			for (Eigen::Index i = 0; i < triangle_count; ++i) {
+				caps[first_triangle + i] = { delaunay_faces(i, 0), delaunay_faces(i, 1), delaunay_faces(i, 2) };
+			}
+		}
 	}
 
 	const Eigen::Index first_cap = F.rows();
