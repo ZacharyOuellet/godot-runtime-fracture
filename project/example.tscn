@@ -34,12 +34,22 @@ environment = SubResource("Environment_bpmhk")
 transform = Transform3D(-0.48320514, -0.87532413, -0.017901633, -0.69741917, 0.37247455, 0.61226547, -0.5292629, 0.30833477, -0.7904496, 0, 0, 0)
 
 [node name="DestructibleMesh" type="DestructibleMesh" parent="." unique_id=1984087981]
+cap_triangulation = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
 mesh = SubResource("BoxMesh_n51mc")
 script = ExtResource("1_wcwec")
 
 [node name="CutPlane" type="MeshInstance3D" parent="." unique_id=2044398688]
 transform = Transform3D(0.40562254, -0.4561192, -0.7921023, -0.12904198, 0.82933843, -0.5436415, 0.90488595, 0.32272762, 0.2775398, -0.06150961, -0.74002695, 0.8151002)
+mesh = SubResource("QuadMesh_npwjr")
+surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
+script = ExtResource("1_8lvy3")
+amplitude = 3.0
+speed = 1.0
+stop = true
+
+[node name="CutPlane" type="MeshInstance3D" parent="CutPlane" unique_id=1005920982]
+transform = Transform3D(0.28661433, -0.34851182, -0.89240825, -0.2631845, 0.86700886, -0.42311954, 0.9211877, 0.35613996, 0.15677425, 2.614895, 0.21451274, 1.6359874)
 mesh = SubResource("QuadMesh_npwjr")
 surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
 script = ExtResource("1_8lvy3")
