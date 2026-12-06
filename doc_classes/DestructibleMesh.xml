@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <class name="DestructibleMesh" inherits="MeshInstance3D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
 	<brief_description>
+		A mesh instance that clips and caps its source mesh against one or more planes.
 	</brief_description>
 	<description>
+		Each call to [method update_cut] or [method update_cuts] starts from the source mesh captured when the node becomes ready. The cut planes are in world space. The [member cap_triangulation] property selects how cut boundaries are closed. Caps support simple boundary loops with consistent source winding and shared edges. Cross-sections with holes or ambiguous boundaries can remain open.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -12,7 +14,41 @@
 			<param index="0" name="plane_position" type="Vector3" />
 			<param index="1" name="plane_normal" type="Vector3" />
 			<description>
+				Clips the original mesh against the plane through [param plane_position] with normal [param plane_normal]. Keeps the positive half-space, including vertices on the plane.
+			</description>
+		</method>
+		<method name="update_cuts">
+			<return type="void" />
+			<param index="0" name="planes" type="Plane[]" />
+			<description>
+				Clips the original mesh against all supplied world-space planes in array order. Keeps the side pointed to by each plane's normal and caps each cut using [member cap_triangulation]. Pass an empty array to restore the original mesh.
+				[codeblock]
+				var planes: Array[Plane] = [
+				    Plane(Vector3.RIGHT, 0.0),
+				    Plane(Vector3.UP, 0.0),
+				]
+				$DestructibleMesh.update_cuts(planes)
+				[/codeblock]
 			</description>
 		</method>
 	</methods>
+	<members>
+		<member name="cap_triangulation" type="int" setter="set_cap_triangulation" getter="get_cap_triangulation" enum="DestructibleMesh.CapTriangulationMode" default="0">
+			Selects the cap triangulation algorithm for subsequent cuts.
+		</member>
+		<member name="use_delaunay_caps" type="bool" setter="set_use_delaunay_caps" getter="get_use_delaunay_caps" default="true" deprecated="Use the cap_triangulation property instead.">
+			Setting this property selects Delaunay when enabled and ear clipping when disabled.
+		</member>
+	</members>
+	<constants>
+		<constant name="CAP_DELAUNAY" value="0" enum="CapTriangulationMode">
+			Refines the ear-clipped cap with constrained Delaunay edge flips.
+		</constant>
+		<constant name="CAP_EAR_CLIPPING" value="1" enum="CapTriangulationMode">
+			Triangulates each simple cap loop with ear clipping.
+		</constant>
+		<constant name="CAP_TRIANGLE_FAN" value="2" enum="CapTriangulationMode">
+			Uses a fan from a boundary vertex when possible and falls back to ear clipping for loops without a valid fan.
+		</constant>
+	</constants>
 </class>
