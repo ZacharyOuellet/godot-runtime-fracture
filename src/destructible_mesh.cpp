@@ -7,6 +7,39 @@
 
 void DestructibleMesh::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("update_cut", "plane_position", "plane_normal"), &DestructibleMesh::update_cut);
+	godot::ClassDB::bind_method(godot::D_METHOD("set_cap_triangulation", "mode"), &DestructibleMesh::set_cap_triangulation);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_cap_triangulation"), &DestructibleMesh::get_cap_triangulation);
+	godot::ClassDB::bind_method(godot::D_METHOD("set_use_delaunay_caps", "enabled"), &DestructibleMesh::set_use_delaunay_caps);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_use_delaunay_caps"), &DestructibleMesh::get_use_delaunay_caps);
+	BIND_ENUM_CONSTANT(CAP_DELAUNAY);
+	BIND_ENUM_CONSTANT(CAP_EAR_CLIPPING);
+	BIND_ENUM_CONSTANT(CAP_TRIANGLE_FAN);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::INT, "cap_triangulation", godot::PROPERTY_HINT_ENUM, "Delaunay,Ear Clipping,Triangle Fan"),
+				 "set_cap_triangulation", "get_cap_triangulation");
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::BOOL, "use_delaunay_caps", godot::PROPERTY_HINT_NONE, "", godot::PROPERTY_USAGE_NONE),
+				 "set_use_delaunay_caps", "get_use_delaunay_caps");
+}
+
+void DestructibleMesh::set_cap_triangulation(CapTriangulationMode p_mode) {
+	switch (p_mode) {
+		case CAP_DELAUNAY:
+		case CAP_EAR_CLIPPING:
+		case CAP_TRIANGLE_FAN:
+			cap_triangulation = p_mode;
+			break;
+	}
+}
+
+DestructibleMesh::CapTriangulationMode DestructibleMesh::get_cap_triangulation() const {
+	return cap_triangulation;
+}
+
+void DestructibleMesh::set_use_delaunay_caps(bool p_enabled) {
+	set_cap_triangulation(p_enabled ? CAP_DELAUNAY : CAP_EAR_CLIPPING);
+}
+
+bool DestructibleMesh::get_use_delaunay_caps() const {
+	return cap_triangulation == CAP_DELAUNAY;
 }
 
 void DestructibleMesh::_ready() {
@@ -53,10 +86,15 @@ void DestructibleMesh::update_cut(const godot::Vector3 &p_plane_position, const 
 	godot::Vector3 local_normal = global_xform.basis.xform_inv(p_plane_normal);
 	local_normal.normalize();
 
+	const CapTriangulation::Strategy *const strategies[] = {
+		&CapTriangulation::delaunay,
+		&CapTriangulation::ear_clipping,
+		&CapTriangulation::triangle_fan,
+	};
 	MeshUtils::cut_mesh_with_plane(original_V, original_F,
-			Eigen::RowVector3d(local_position.x, local_position.y, local_position.z),
-			Eigen::RowVector3d(local_normal.x, local_normal.y, local_normal.z),
-			V, F);
+								   Eigen::RowVector3d(local_position.x, local_position.y, local_position.z),
+								   Eigen::RowVector3d(local_normal.x, local_normal.y, local_normal.z),
+								   V, F, *strategies[cap_triangulation]);
 
 	display_mesh();
 }

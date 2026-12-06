@@ -1,11 +1,10 @@
 #pragma once
+#include "cap_triangulation.h"
 #include "godot_cpp/classes/array_mesh.hpp"
 #include "godot_cpp/classes/mesh.hpp"
 #include "godot_cpp/classes/surface_tool.hpp"
 #include <godot_cpp/classes/rendering_server.hpp>
 
-#include <igl/edge_lengths.h>
-#include <igl/intrinsic_delaunay_triangulation.h>
 #include <igl/per_face_normals.h>
 #include <igl/remove_duplicate_vertices.h>
 #include <Eigen/Dense>
@@ -127,7 +126,8 @@ bool to_igl_mesh(godot::Ref<godot::Mesh> mesh, Eigen::MatrixX3d &out_V, Eigen::M
 // The mesh must have consistent outward winding and shared boundary vertices.
 // Return false for ambiguous boundaries or holes, leaving F unchanged.
 bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
-						 const Eigen::RowVector3d &p, const Eigen::RowVector3d &n, double tolerance = 1e-9) {
+						 const Eigen::RowVector3d &p, const Eigen::RowVector3d &n, double tolerance = 1e-9,
+						 const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay) {
 	if (!n.allFinite() || n.squaredNorm() == 0) {
 		return false;
 	}
@@ -191,64 +191,11 @@ bool cap_mesh_with_plane(const Eigen::MatrixX3d &V, Eigen::MatrixX3i &F,
 			return false;
 		}
 
-		const size_t first_triangle = caps.size();
-		// Clip ears while retaining collinear boundary vertices shared with the shell.
-		while (loop.size() > 3) {
-			size_t i = 0;
-			for (; i < loop.size(); ++i) {
-				const int a = loop[(i + loop.size() - 1) % loop.size()];
-				const int b = loop[i];
-				const int c = loop[(i + 1) % loop.size()];
-				if (turn(a, b, c) <= area_tolerance) {
-					continue;
-				}
-				const bool contains_vertex = std::any_of(loop.begin(), loop.end(), [&](int v) {
-					return v != a && v != b && v != c &&
-							turn(a, b, v) >= -area_tolerance &&
-							turn(b, c, v) >= -area_tolerance &&
-							turn(c, a, v) >= -area_tolerance;
-				});
-				if (!contains_vertex) {
-					caps.push_back({ a, b, c });
-					break;
-				}
-			}
-			if (i == loop.size()) {
-				return false;
-			}
-			loop.erase(loop.begin() + i);
-		}
-		if (turn(loop[0], loop[1], loop[2]) <= area_tolerance) {
+		CapTriangulation::Triangles triangles;
+		if (!strategy.triangulate({ V, outward, area_tolerance }, std::move(loop), triangles)) {
 			return false;
 		}
-		caps.push_back({ loop[0], loop[1], loop[2] });
-
-		const Eigen::Index triangle_count = caps.size() - first_triangle;
-		if (triangle_count == 1) {
-			continue;
-		}
-
-		// With only this loop's cap faces in the input, libigl flips interior
-		// diagonals and leaves every edge shared with the shell constrained.
-		Eigen::MatrixX3i initial_faces(triangle_count, 3), delaunay_faces;
-		for (Eigen::Index i = 0; i < triangle_count; ++i) {
-			const auto &triangle = caps[first_triangle + i];
-			initial_faces.row(i) << triangle[0], triangle[1], triangle[2];
-		}
-		Eigen::MatrixX3d lengths, delaunay_lengths;
-		igl::edge_lengths(V, initial_faces, lengths);
-		igl::intrinsic_delaunay_triangulation(lengths, initial_faces, delaunay_lengths, delaunay_faces);
-
-		// Keep the ear-clipped faces if the flipped result degenerates in the plane.
-		bool valid = delaunay_lengths.allFinite();
-		for (Eigen::Index i = 0; valid && i < triangle_count; ++i) {
-			valid = turn(delaunay_faces(i, 0), delaunay_faces(i, 1), delaunay_faces(i, 2)) > area_tolerance;
-		}
-		if (valid) {
-			for (Eigen::Index i = 0; i < triangle_count; ++i) {
-				caps[first_triangle + i] = { delaunay_faces(i, 0), delaunay_faces(i, 1), delaunay_faces(i, 2) };
-			}
-		}
+		caps.insert(caps.end(), triangles.begin(), triangles.end());
 	}
 
 	const Eigen::Index first_cap = F.rows();
@@ -263,7 +210,8 @@ void cut_mesh_with_plane(
 		const Eigen::MatrixX3d &V, const Eigen::MatrixX3i &F,
 		const Eigen::RowVector3d &p,
 		const Eigen::RowVector3d &n,
-		Eigen::MatrixX3d &VO, Eigen::MatrixX3i &FO) {
+		Eigen::MatrixX3d &VO, Eigen::MatrixX3i &FO,
+		const CapTriangulation::Strategy &strategy = CapTriangulation::delaunay) {
 	// Plane parameters arrive from Godot's single-precision vectors.
 	constexpr double tolerance = 1e-7;
 	const Eigen::RowVector3d normal = n.normalized();
@@ -313,7 +261,7 @@ void cut_mesh_with_plane(
 	for (size_t i = 0; i < tris.size(); ++i)
 		FO.row(i) << tris[i][0], tris[i][1], tris[i][2];
 	if ((distance.array() < 0).any() && (distance.array() > 0).any()) {
-		cap_mesh_with_plane(VO, FO, p, n, tolerance);
+		cap_mesh_with_plane(VO, FO, p, n, tolerance, strategy);
 	}
 }
 } //namespace MeshUtils
