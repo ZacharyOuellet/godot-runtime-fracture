@@ -1,56 +1,34 @@
-# godot-cpp template
-This repository serves as a quickstart template for GDExtension development with Godot 4.0+.
+# Godot Runtime Fracture
 
-## Contents
-* Preconfigured source files for C++ development of the GDExtension ([src/](./src/))
-* An empty Godot project in [project/](./project), to test the GDExtension
-* godot-cpp as a submodule (`godot-cpp/`)
-* GitHub Issues template ([.github/ISSUE_TEMPLATE.yml](./.github/ISSUE_TEMPLATE.yml))
-* GitHub CI/CD workflows to publish your library packages when creating a release ([.github/workflows/builds.yml](./.github/workflows/builds.yml))
-* An SConstruct file with various functions, such as boilerplate for [Adding documentation](https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/gdextension_docs_system.html)
+A C++ GDExtension for capped plane cuts, impact-driven Voronoi fracture of convex meshes in Godot.
 
-## Usage - Template
+## Build and run
 
-To use this template, log in to GitHub and click the green "Use this template" button at the top of the repository page. This will let you create a copy of this repository with a clean git history.
+Install Python, SCons, a C++ toolchain, and Godot 4.7 or later. From the repository root, initialize the dependencies and build the extension.
 
-To get started with your new GDExtension, do the following:
-
-* clone your repository to your local computer
-* initialize the godot-cpp git submodule via `git submodule update --init`
-* change the name of the compiled library file inside the [SConstruct](./SConstruct) file by modifying the `libname` string.
-  * change the paths of the to be loaded library name inside the [project/bin/example.gdextension](./project/bin/example.gdextension) file, by replacing `EXTENSION-NAME` with the name you chose for `libname`.
-* change the `entry_symbol` string inside [project/bin/example.gdextension](./project/bin/example.gdextension) file.
-  * rename the `example_library_init` function in [src/register_types.cpp](./src/register_types.cpp) to the same name you chose for `entry_symbol`.
-* change the name of the `project/bin/example.gdextension` file
-
-Now, you can build the project with the following command:
-
-```shell
+```sh
+git submodule update --init --recursive
 scons
 ```
 
-If the build command worked, you can test it with the [project](./project) project. Import it into Godot, open it, and launch the main scene. You should see it print the following line in the console:
+The build copies the library into `project/bin/<platform>/`. Open `project/project.godot` in Godot and run the project, or run `scons run` with the compatible Godot executable on PATH. Restart Godot after rebuilding the native library.
 
-```
-Type: 24
-```
+## Demos
 
-### Configuring an IDE
-You can develop your own extension with any text editor and by invoking scons on the command line, but if you want to work with an IDE (Integrated Development Environment), you can use a compilation database file called `compile_commands.json`. Most IDEs should automatically identify this file, and self-configure appropriately.
-To generate the database file, you can run one of the following commands in the project root directory:
-```shell
-# Generate compile_commands.json while compiling
-scons compiledb=yes
+The project opens the plane-cut scene. Use **F2** to animate the cut planes, **WASD** to fly, and the **right mouse button** to look around. The cube works in a clean checkout. Add `project/utah_teapot.obj` and let Godot import it to see the teapot cut alongside the cube.
 
-# Generate compile_commands.json without compiling
-scons compiledb=yes compile_commands.json
-```
+Press **F1** to switch between the plane-cut scene and the fracture lab. In the lab, click the blue cube to fracture it. In Impact and Physics modes, **Shift-click** applies a stronger hit.
 
-## Usage - Actions
+| Key | Fracture lab action |
+| --- | --- |
+| **1** | Preview uniform Voronoi fragments |
+| **2** | Preview fragments with impact-biased seeds |
+| **3** | Spawn rigid fragments under Jolt physics |
+| **F2** | Toggle wireframe |
+| **R** | Restore the cube |
 
-This repository comes with continuous integration (CI) through a GitHub action that tests building the GDExtension.
-It triggers automatically for each pushed change. You can find and edit it in [builds.yml](.github/workflows/ci.yml).
+## Extension API
 
-There is also a workflow ([make_build.yml](.github/workflows/make_build.yml)) that builds the GDExtension for all supported platforms that you can use to create releases.
-You can trigger this workflow manually from the `Actions` tab on GitHub.
-After it is complete, you can find the file `godot-cpp-template.zip` in the `Artifacts` section of the workflow run.
+- Use `DestructibleMesh.update_cut()` and `update_cuts()` to clip against world-space planes. Call `fracture()` or `fracture_at()` to generate source-local fragments from a closed, convex mesh, and `shatter()` to spawn rigid bodies. Set `interior_material` to give caps a separate material. [DestructibleMesh class reference](doc_classes/DestructibleMesh.xml)
+
+Run `scons compiledb=yes compile_commands.json` to generate a compilation database, or `scons docs` to generate the Godot class reference source.
