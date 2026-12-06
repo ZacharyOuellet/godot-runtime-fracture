@@ -7,6 +7,8 @@
 #include <godot_cpp/core/property_info.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+#include <limits>
+
 using namespace godot;
 
 void DestructibleMesh::_bind_methods() {
@@ -224,13 +226,27 @@ TypedArray<ArrayMesh> DestructibleMesh::fracture_with_pattern(int p_seed_count, 
 			Eigen::MatrixX3d next_vertices;
 			Eigen::MatrixX3i next_faces;
 			MeshUtils::Attributes next_attributes;
+			const Eigen::RowVector3d &seed = seeds[index];
+			const double unbounded = std::numeric_limits<double>::infinity();
+			double cutoff_squared = unbounded;
 			for (size_t neighbor : nearest_seeds(seeds, index)) {
 				if (neighbor == index) {
 					continue;
 				}
-				const Eigen::RowVector3d midpoint = 0.5 * (seeds[index] + seeds[neighbor]);
-				const Eigen::RowVector3d normal = (seeds[index] - seeds[neighbor]).normalized();
+				const Eigen::RowVector3d delta = seed - seeds[neighbor];
+				if (delta.squaredNorm() > cutoff_squared) {
+					break;
+				}
+				const Eigen::RowVector3d midpoint = 0.5 * (seed + seeds[neighbor]);
+				const Eigen::RowVector3d normal = delta.normalized();
 				if (((vertices.rowwise() - midpoint) * normal.transpose()).minCoeff() >= -source.tolerance) {
+					if (cutoff_squared == unbounded) {
+						// A bisector farther than the cell radius cannot cut it.
+						// Wait until a skipped cut to measure the radius.
+						const double radius = std::sqrt((vertices.rowwise() - seed).rowwise().squaredNorm().maxCoeff());
+						const double cutoff = 2.0 * (radius + source.tolerance);
+						cutoff_squared = cutoff * cutoff;
+					}
 					continue;
 				}
 				if (!MeshUtils::cut_mesh_with_plane(vertices, faces, midpoint, normal, next_vertices, next_faces,
@@ -241,6 +257,7 @@ TypedArray<ArrayMesh> DestructibleMesh::fracture_with_pattern(int p_seed_count, 
 				vertices.swap(next_vertices);
 				faces.swap(next_faces);
 				face_attributes.swap(next_attributes);
+				cutoff_squared = unbounded;
 			}
 			weld_output<real_t>(vertices, faces, &face_attributes);
 			return closed_volume<real_t>(vertices, faces);
