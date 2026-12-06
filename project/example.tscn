@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://rqmb68506qd" path="res://cut_plane.gd" id="1_8lvy3"]
 [ext_resource type="Script" uid="uid://6sb7fxh2cyra" path="res://destructible_mesh.gd" id="1_wcwec"]
 [ext_resource type="Script" uid="uid://cte4jalives85" path="res://addons/sk_fly_camera/src/fly_camera.gd" id="2_n51mc"]
-[ext_resource type="ArrayMesh" uid="uid://cd0mu1v0m4bmx" path="res://utah_teapot.obj" id="3_8lvy3"]
+[ext_resource type="Script" path="res://cut_demo.gd" id="3_demo"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_npwjr"]
 
@@ -26,6 +26,7 @@ shading_mode = 0
 albedo_color = Color(1, 0, 0, 0.30588236)
 
 [node name="Node" type="Node3D" unique_id=1771325713]
+script = ExtResource("3_demo")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=311569536]
 environment = SubResource("Environment_bpmhk")
@@ -40,13 +41,16 @@ mesh = SubResource("BoxMesh_n51mc")
 script = ExtResource("1_wcwec")
 
 [node name="FlyCamera" type="CharacterBody3D" parent="." unique_id=1764508149]
+position = Vector3(4, 2.8, -4)
+rotation = Vector3(-0.33, 2.62, 0)
 script = ExtResource("2_n51mc")
+fly_speed = 5.0
 metadata/_custom_type_script = "uid://cte4jalives85"
 
 [node name="DestructibleTeapot" type="DestructibleMesh" parent="." unique_id=1271371610]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4, 0, 3)
-mesh = ExtResource("3_8lvy3")
 script = ExtResource("1_wcwec")
+optional_mesh_path = "res://utah_teapot.obj"
 
 [node name="Planes" type="Node3D" parent="." unique_id=691166546]
 
@@ -69,3 +73,13 @@ script = ExtResource("1_8lvy3")
 amplitude = 3.0
 speed = 1.0
 stop = true
+
+[node name="Controls" type="CanvasLayer" parent="."]
+
+[node name="Help" type="Label" parent="Controls"]
+offset_left = 24.0
+offset_top = 20.0
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+text = "Plane cuts\nF1  Fracture lab    F2  Move planes\nWASD  Fly    Right mouse  Look"
