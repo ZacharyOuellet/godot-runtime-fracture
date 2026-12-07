@@ -53,9 +53,8 @@ func _reset_demo() -> void:
 		var row := floori(float(index) / columns)
 		body.position = SPACING * (Vector3(index % columns, 0, row) - center)
 		body.position.y = DROP_HEIGHT + body.get_node("Shape").shape.size.y / 2.0
-		body.floor_impact.connect(_on_floor_impact.bind(body, RANDOM_SEED), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+		body.floor_impact.connect(_on_floor_impact.bind(body, RANDOM_SEED + index), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 		cubes.add_child(body)
-		body.source.impact_focus = 0.0
 		bodies.append(body)
 
 	count_label.text = "%d cubes · %d seeds per cube" % [count, SEED_COUNT]
