@@ -34,7 +34,7 @@ mesh = SubResource("BoxMesh_floor")
 shape = SubResource("BoxShape3D_floor")
 
 [node name="TargetBody" parent="." unique_id=772779907 node_paths=PackedStringArray("floor") instance=ExtResource("3_cube")]
-transform = Transform3D(0.971338, 0, 0.23770262, 0, 1, 0, -0.23770262, 0, 0.971338, 0, 1.05, 0)
+transform = Transform3D(0.69391817, -0.6997435, 0.16981336, 0.6469986, 0.70943207, 0.27946213, -0.3160228, -0.08405481, 0.94502085, 0, 1.9270921, 0)
 collision_layer = 2
 freeze = true
 contact_monitor = true
