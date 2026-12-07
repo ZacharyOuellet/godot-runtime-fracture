@@ -27,7 +27,7 @@ The project opens the plane-cut demo. The cube works in a clean checkout. Add th
 
 In the fracture demo, set Drop Height and press **2** or click **Drop cube**. The cube breaks when the floor collision exceeds the impact threshold. A low drop leaves it intact. Press **R** to reset and try another height. Cells sets the piece count, and Concentration ranges from uniform seeds at 0% to a tight cluster near the contact at 100%. Use **WASD** and **right-click** to inspect the fragments with the fly camera.
 
-The benchmark slider sets the number of cubes from 1 to 64. Choose a preview method and run all three cap modes to see total fracture time and time per cube. Use **WASD** to fly around the grid and **right-click** to toggle mouse look. Every mode uses the same 16-seed pattern. The timing includes clipping, capping, validation, and mesh creation. Rendering and physics are outside the measurement. The usual cap fallbacks still apply.
+The benchmark slider sets the cube count from 1 to 64. Press **2** or click **Drop cubes** to release the grid onto the floor. Each cube uses the same 16-seed pattern. The timing covers fracture generation and rigid-body creation. It excludes the fall, physics simulation steps, and rendering. Press **R** to reset. The fly camera remains available.
 
 ## Extension API
 

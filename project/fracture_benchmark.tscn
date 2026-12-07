@@ -3,12 +3,26 @@
 [ext_resource type="Script" uid="uid://xm37c84hqdht" path="res://fracture_benchmark.gd" id="1_benchmark"]
 [ext_resource type="Script" uid="uid://cte4jalives85" path="res://addons/sk_fly_camera/src/fly_camera.gd" id="2_fly_camera"]
 
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(28, 0.3, 28)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(28, 0.3, 28)
+
 [node name="FractureBenchmark" type="Node3D" unique_id=1385827846]
 script = ExtResource("1_benchmark")
 
 [node name="Cubes" type="Node3D" parent="." unique_id=158070239]
 
-[node name="Previews" type="Node3D" parent="." unique_id=1797467605]
+[node name="Floor" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.15, 0)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("BoxMesh_floor")
+
+[node name="Shape" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("BoxShape3D_floor")
 
 [node name="FlyCamera" type="CharacterBody3D" parent="." unique_id=275884720]
 transform = Transform3D(1, 0, 0, 0, 0.49999997, 0.86602545, 0, -0.86602545, 0.49999997, -5.5, 23.75, 13.75)
@@ -37,16 +51,9 @@ min_value = 1.0
 max_value = 64.0
 value = 16.0
 
-[node name="PreviewLabel" type="Label" parent="Controls/Panel/Rows" unique_id=592998419]
-layout_mode = 2
-text = "Preview method"
-
-[node name="PreviewMode" type="OptionButton" parent="Controls/Panel/Rows" unique_id=1472337379]
-layout_mode = 2
-
 [node name="Run" type="Button" parent="Controls/Panel/Rows" unique_id=1518477853]
 layout_mode = 2
-text = "Run all three methods (2)"
+text = "Drop cubes (2)"
 
 [node name="Results" type="Label" parent="Controls/Panel/Rows" unique_id=1496723600]
 layout_mode = 2

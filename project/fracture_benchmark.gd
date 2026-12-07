@@ -3,56 +3,64 @@ extends "res://demo_scene.gd"
 const SEED_COUNT := 16
 const RANDOM_SEED := 27
 const SPACING := 3.0
+const DROP_HEIGHT := 2.0
 const CUBE_SCENE := preload("res://destructible_cube.tscn")
-const MODES := [
-	DestructibleMesh.CAP_DELAUNAY,
-	DestructibleMesh.CAP_EAR_CLIPPING,
-	DestructibleMesh.CAP_TRIANGLE_FAN,
-]
-const MODE_NAMES := ["Delaunay", "Ear clipping", "Triangle fan"]
+const ImpactBody := preload("res://fracture_impact_body.gd")
 
+@onready var floor: StaticBody3D = $Floor
 @onready var cubes: Node3D = $Cubes
-@onready var previews: Node3D = $Previews
 @onready var slider: HSlider = $Controls/Panel/Rows/Count
 @onready var count_label: Label = $Controls/Panel/Rows/CubeCount
-@onready var preview_mode: OptionButton = $Controls/Panel/Rows/PreviewMode
+@onready var run_button: Button = $Controls/Panel/Rows/Run
 @onready var results: Label = $Controls/Panel/Rows/Results
 
-var sources: Array[DestructibleMesh] = []
+var bodies: Array[ImpactBody] = []
+var impacts := 0
+var fractured := 0
+var fracture_usec := 0
 
 
 func _ready() -> void:
 	super._ready()
-	for method in MODE_NAMES:
-		preview_mode.add_item(method)
-	preview_mode.select(0)
-	_set_cube_count(slider.value)
+	_reset_demo()
 
 
-func _set_cube_count(value: float) -> void:
-	var count := int(value)
-	_clear_children(cubes)
-	sources.clear()
-	var columns := ceili(sqrt(count))
-	var rows := ceili(float(count) / columns)
-	var center := Vector3(columns - 1, 0, rows - 1) / 2.0
-	for index in count:
-		var body := CUBE_SCENE.instantiate() as RigidBody3D
-		body.freeze = true
-		body.get_node("Shape").disabled = true
-		var row := floori(float(index) / columns)
-		body.position = SPACING * (Vector3(index % columns, 0, row) - center)
-		cubes.add_child(body)
-		sources.append(body.get_node("FractureTarget"))
-
-	count_label.text = "%d cubes · %d seeds per cube" % [count, SEED_COUNT]
+func _set_cube_count(_value: float) -> void:
 	_reset_demo()
 
 
 func _reset_demo() -> void:
-	_clear_children(previews)
-	cubes.show()
-	results.text = "Run to compare fracture times."
+	for child in cubes.get_children():
+		cubes.remove_child(child)
+		child.queue_free()
+	bodies.clear()
+	impacts = 0
+	fractured = 0
+	fracture_usec = 0
+
+	var count := int(slider.value)
+	var columns := ceili(sqrt(count))
+	var rows := ceili(float(count) / columns)
+	var center := Vector3(columns - 1, 0, rows - 1) / 2.0
+	for index in count:
+		var cube := CUBE_SCENE.instantiate() as RigidBody3D
+		cube.set_script(ImpactBody)
+		var body := cube as ImpactBody
+		body.floor = floor
+		body.freeze = true
+		body.contact_monitor = true
+		body.max_contacts_reported = 8
+		var row := floori(float(index) / columns)
+		body.position = SPACING * (Vector3(index % columns, 0, row) - center)
+		body.position.y = DROP_HEIGHT + body.get_node("Shape").shape.size.y / 2.0
+		body.floor_impact.connect(_on_floor_impact.bind(body, RANDOM_SEED), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+		cubes.add_child(body)
+		body.source.impact_focus = 0.0
+		bodies.append(body)
+
+	count_label.text = "%d cubes · %d seeds per cube" % [count, SEED_COUNT]
+	run_button.disabled = false
+	results.text = ""
 
 
 func _handle_scene_key(key: Key) -> bool:
@@ -63,49 +71,24 @@ func _handle_scene_key(key: Key) -> bool:
 
 
 func _run_benchmark() -> void:
-	_clear_children(previews)
-	cubes.show()
-	var lines := PackedStringArray()
-	var preview_meshes := []
-	for mode_index in MODES.size():
-		var meshes := []
-		for cube in sources:
-			cube.cap_triangulation = MODES[mode_index]
+	if run_button.disabled:
+		return
 
-		var start := Time.get_ticks_usec()
-		for cube in sources:
-			meshes.append(cube.fracture(SEED_COUNT, RANDOM_SEED))
-		var elapsed_ms := (Time.get_ticks_usec() - start) / 1000.0
-
-		var complete := 0
-		for pieces in meshes:
-			if pieces.size() == SEED_COUNT:
-				complete += 1
-		var line := "%s: %.2f ms total · %.2f ms/cube" % [
-			MODE_NAMES[mode_index], elapsed_ms, elapsed_ms / sources.size()
-		]
-		if complete != sources.size():
-			line += " · %d/%d completed" % [complete, sources.size()]
-		lines.append(line)
-		if mode_index == preview_mode.selected and complete == sources.size():
-			preview_meshes = meshes
-	results.text = "\n".join(lines)
-	if not preview_meshes.is_empty():
-		_show_fragments(preview_meshes)
+	run_button.disabled = true
+	results.text = "Waiting for floor impacts…"
+	for body in bodies:
+		body.release()
 
 
-func _show_fragments(meshes: Array) -> void:
-	cubes.hide()
-	for index in sources.size():
-		var source_transform := previews.global_transform.affine_inverse() * sources[index].global_transform
-		for mesh in meshes[index]:
-			var piece := MeshInstance3D.new()
-			piece.mesh = mesh
-			piece.transform = source_transform.translated_local(mesh.get_aabb().get_center() * 0.25)
-			previews.add_child(piece)
-
-
-func _clear_children(node: Node3D) -> void:
-	for child in node.get_children():
-		node.remove_child(child)
-		child.queue_free()
+func _on_floor_impact(point: Vector3, _impulse: float, velocity: Vector3, spin: Vector3, body: ImpactBody, random_seed: int) -> void:
+	if not is_instance_valid(body) or body.get_parent() != cubes:
+		return
+	var start := Time.get_ticks_usec()
+	var fragments := body.shatter_on_impact(point, velocity, spin, SEED_COUNT, random_seed)
+	fracture_usec += Time.get_ticks_usec() - start
+	impacts += 1
+	if fragments.size() == SEED_COUNT:
+		fractured += 1
+	results.text = "%d/%d cubes fractured · %.2f ms total\n%.2f ms per impact" % [
+		fractured, bodies.size(), fracture_usec / 1000.0, fracture_usec / (1000.0 * impacts)
+	]
