@@ -1,36 +1,39 @@
 extends "res://demo_scene.gd"
 
-const TARGET_LAYER := 2
+const ImpactBody := preload("res://fracture_impact_body.gd")
 
-@onready var target: RigidBody3D = $TargetBody
+@onready var target: ImpactBody = $TargetBody
 @onready var source: DestructibleMesh = $TargetBody/FractureTarget
 @onready var start_transform := target.transform
 @onready var source_collider: CollisionShape3D = $TargetBody/Shape
 @onready var cells: HSlider = $Controls/Panel/Rows/Cells
 @onready var cell_count: Label = $Controls/Panel/Rows/CellCount
-@onready var force_slider: HSlider = $Controls/Panel/Rows/Force
-@onready var force_label: Label = $Controls/Panel/Rows/ForceLabel
+@onready var drop_height: HSlider = $Controls/Panel/Rows/DropHeight
+@onready var height_label: Label = $Controls/Panel/Rows/HeightLabel
+@onready var drop_button: Button = $Controls/Panel/Rows/Drop
 @onready var concentration: HSlider = $Controls/Panel/Rows/Concentration
 @onready var concentration_label: Label = $Controls/Panel/Rows/ConcentrationLabel
 @onready var status: Label = $Controls/Panel/Rows/Status
 
 var fragments: Array[RigidBody3D] = []
-var pending_hit: InputEventMouseButton
+var impact_queued := false
 
 
 func _ready() -> void:
 	super._ready()
 	_set_cell_count(cells.value)
-	_set_force(force_slider.value)
 	_set_concentration(concentration.value)
+	_reset_demo()
 
 
 func _set_cell_count(value: float) -> void:
 	cell_count.text = "Cells: %d" % int(value)
 
 
-func _set_force(value: float) -> void:
-	force_label.text = "Launch speed: %.1f" % value
+func _set_drop_height(value: float) -> void:
+	height_label.text = "Drop height: %.2f m" % value
+	if not drop_button.disabled:
+		target.position.y = start_transform.origin.y + value
 
 
 func _set_concentration(value: float) -> void:
@@ -40,53 +43,53 @@ func _set_concentration(value: float) -> void:
 	concentration_label.text = "Concentration: %d%%" % int(value)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		pending_hit = event
+func _handle_scene_key(key: Key) -> bool:
+	if key != KEY_2:
+		return false
+	_drop()
+	return true
 
 
-func _physics_process(_delta: float) -> void:
-	if pending_hit == null:
+func _drop() -> void:
+	if drop_button.disabled:
+		return
+	drop_button.disabled = true
+	drop_height.editable = false
+	status.text = "Impulse must exceed %.1f to fracture. R to reset." % ImpactBody.BREAK_IMPULSE
+	target.release()
+
+
+func _on_floor_impact(point: Vector3, impulse: float, velocity: Vector3, spin: Vector3) -> void:
+	if impact_queued or target.freeze or not fragments.is_empty():
+		return
+	impact_queued = true
+	_fracture.call_deferred(point, impulse, velocity, spin)
+
+
+func _fracture(point: Vector3, impulse: float, velocity: Vector3, spin: Vector3) -> void:
+	if not impact_queued:
 		return
 
-	var camera := get_viewport().get_camera_3d()
-	var click_position := pending_hit.position
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		click_position = get_viewport().get_visible_rect().get_center()
-	var direction := camera.project_ray_normal(click_position)
-	var origin := camera.project_ray_origin(click_position)
-	pending_hit = null
-	var ray := PhysicsRayQueryParameters3D.create(origin, origin + 100.0 * direction, TARGET_LAYER)
-	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-	if hit.is_empty():
-		return
-
-	if hit.collider == target:
-		_fracture(hit.position, direction)
-
-
-func _fracture(contact: Vector3, direction: Vector3) -> void:
-	fragments = source.shatter(contact, direction, force_slider.value, int(cells.value), randi())
+	fragments = target.shatter_on_impact(point, velocity, spin, int(cells.value), randi())
 	if fragments.is_empty():
-		status.text = "Fracture failed. Click to try again."
+		status.text = "Fracture failed. R to reset."
 		return
 
-	target.freeze = true
-	source_collider.disabled = true
-	status.text = "%d rigid fragments" % fragments.size()
+	status.text = "%d rigid fragments · impulse %.2f" % [fragments.size(), impulse]
 
 
 func _reset_demo() -> void:
-	pending_hit = null
-
+	impact_queued = false
 	for fragment in fragments:
 		fragment.queue_free()
 	fragments.clear()
+	target.freeze = true
 	source.show()
 	target.transform = start_transform
 	target.linear_velocity = Vector3.ZERO
 	target.angular_velocity = Vector3.ZERO
 	source_collider.disabled = false
-	target.freeze = false
-	target.sleeping = false
+	drop_button.disabled = false
+	drop_height.editable = true
+	_set_drop_height(drop_height.value)
 	status.text = ""

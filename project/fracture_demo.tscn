@@ -1,8 +1,9 @@
 [gd_scene format=3 uid="uid://btusaup4inme1"]
 
 [ext_resource type="Script" uid="uid://bcn4rgu281eqx" path="res://fracture_demo.gd" id="1_demo"]
-[ext_resource type="PackedScene" path="res://destructible_cube.tscn" id="3_cube"]
 [ext_resource type="Script" uid="uid://cte4jalives85" path="res://addons/sk_fly_camera/src/fly_camera.gd" id="2_xdetx"]
+[ext_resource type="PackedScene" path="res://destructible_cube.tscn" id="3_cube"]
+[ext_resource type="Script" uid="uid://dup0yeoursfd8" path="res://fracture_impact_body.gd" id="4_impact"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 size = Vector3(17, 0.3, 14)
@@ -32,55 +33,60 @@ mesh = SubResource("BoxMesh_floor")
 [node name="Shape" type="CollisionShape3D" parent="Floor" unique_id=1779537705]
 shape = SubResource("BoxShape3D_floor")
 
-[node name="TargetBody" parent="." unique_id=772779907 instance=ExtResource("3_cube")]
-transform = Transform3D(0.971338, 0, 0.23770262, 0, 1, 0, -0.23770262, 0, 0.971338, 0, 1.95, 0)
+[node name="TargetBody" parent="." unique_id=772779907 node_paths=PackedStringArray("floor") instance=ExtResource("3_cube")]
+transform = Transform3D(0.971338, 0, 0.23770262, 0, 1, 0, -0.23770262, 0, 0.971338, 0, 1.05, 0)
 collision_layer = 2
+freeze = true
+contact_monitor = true
+max_contacts_reported = 8
+script = ExtResource("4_impact")
+floor = NodePath("../Floor")
 
-[node name="Controls" type="CanvasLayer" parent="."]
+[node name="Controls" type="CanvasLayer" parent="." unique_id=743294892]
 
-[node name="Panel" type="PanelContainer" parent="Controls"]
+[node name="Panel" type="PanelContainer" parent="Controls" unique_id=125108876]
 custom_minimum_size = Vector2(310, 0)
 offset_left = 16.0
 offset_top = 16.0
 
-[node name="Rows" type="VBoxContainer" parent="Controls/Panel"]
+[node name="Rows" type="VBoxContainer" parent="Controls/Panel" unique_id=1897611973]
 layout_mode = 2
 
-[node name="Actions" type="Label" parent="Controls/Panel/Rows"]
+[node name="Drop" type="Button" parent="Controls/Panel/Rows" unique_id=354541579]
 layout_mode = 2
-text = "Left-click to fracture."
+text = "Drop cube (2)"
 
-[node name="CellCount" type="Label" parent="Controls/Panel/Rows"]
+[node name="CellCount" type="Label" parent="Controls/Panel/Rows" unique_id=1364206227]
 layout_mode = 2
 
-[node name="Cells" type="HSlider" parent="Controls/Panel/Rows"]
+[node name="Cells" type="HSlider" parent="Controls/Panel/Rows" unique_id=806355871]
 layout_mode = 2
 min_value = 2.0
 max_value = 128.0
-step = 1.0
 value = 16.0
 
-[node name="ForceLabel" type="Label" parent="Controls/Panel/Rows"]
+[node name="HeightLabel" type="Label" parent="Controls/Panel/Rows" unique_id=1463987054]
 layout_mode = 2
 
-[node name="Force" type="HSlider" parent="Controls/Panel/Rows"]
+[node name="DropHeight" type="HSlider" parent="Controls/Panel/Rows" unique_id=369260038]
 layout_mode = 2
-max_value = 10.0
-step = 0.1
-value = 2.5
+min_value = 0.05
+max_value = 3.0
+step = 0.05
+value = 2.0
 
-[node name="ConcentrationLabel" type="Label" parent="Controls/Panel/Rows"]
+[node name="ConcentrationLabel" type="Label" parent="Controls/Panel/Rows" unique_id=558497955]
 layout_mode = 2
 
-[node name="Concentration" type="HSlider" parent="Controls/Panel/Rows"]
+[node name="Concentration" type="HSlider" parent="Controls/Panel/Rows" unique_id=1221913362]
 layout_mode = 2
-max_value = 100.0
-step = 1.0
 value = 80.0
 
-[node name="Status" type="Label" parent="Controls/Panel/Rows"]
+[node name="Status" type="Label" parent="Controls/Panel/Rows" unique_id=337651737]
 layout_mode = 2
 
+[connection signal="floor_impact" from="TargetBody" to="." method="_on_floor_impact"]
+[connection signal="pressed" from="Controls/Panel/Rows/Drop" to="." method="_drop"]
 [connection signal="value_changed" from="Controls/Panel/Rows/Cells" to="." method="_set_cell_count"]
-[connection signal="value_changed" from="Controls/Panel/Rows/Force" to="." method="_set_force"]
+[connection signal="value_changed" from="Controls/Panel/Rows/DropHeight" to="." method="_set_drop_height"]
 [connection signal="value_changed" from="Controls/Panel/Rows/Concentration" to="." method="_set_concentration"]
