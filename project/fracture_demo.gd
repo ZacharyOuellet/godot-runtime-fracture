@@ -10,6 +10,8 @@ const TARGET_LAYER := 2
 @onready var cell_count: Label = $Controls/Panel/Rows/CellCount
 @onready var force_slider: HSlider = $Controls/Panel/Rows/Force
 @onready var force_label: Label = $Controls/Panel/Rows/ForceLabel
+@onready var concentration: HSlider = $Controls/Panel/Rows/Concentration
+@onready var concentration_label: Label = $Controls/Panel/Rows/ConcentrationLabel
 @onready var status: Label = $Controls/Panel/Rows/Status
 
 var fragments: Array[RigidBody3D] = []
@@ -20,6 +22,7 @@ func _ready() -> void:
 	super._ready()
 	_set_cell_count(cells.value)
 	_set_force(force_slider.value)
+	_set_concentration(concentration.value)
 
 
 func _set_cell_count(value: float) -> void:
@@ -27,7 +30,14 @@ func _set_cell_count(value: float) -> void:
 
 
 func _set_force(value: float) -> void:
-	force_label.text = "Force: %.1f" % value
+	force_label.text = "Launch speed: %.1f" % value
+
+
+func _set_concentration(value: float) -> void:
+	var fraction := value / 100.0
+	source.impact_focus = fraction
+	source.impact_radius = lerpf(0.70, 0.05, fraction)
+	concentration_label.text = "Concentration: %d%%" % int(value)
 
 
 func _unhandled_input(event: InputEvent) -> void:

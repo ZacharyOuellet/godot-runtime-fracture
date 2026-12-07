@@ -69,8 +69,18 @@ max_value = 10.0
 step = 0.1
 value = 2.5
 
+[node name="ConcentrationLabel" type="Label" parent="Controls/Panel/Rows"]
+layout_mode = 2
+
+[node name="Concentration" type="HSlider" parent="Controls/Panel/Rows"]
+layout_mode = 2
+max_value = 100.0
+step = 1.0
+value = 80.0
+
 [node name="Status" type="Label" parent="Controls/Panel/Rows"]
 layout_mode = 2
 
 [connection signal="value_changed" from="Controls/Panel/Rows/Cells" to="." method="_set_cell_count"]
 [connection signal="value_changed" from="Controls/Panel/Rows/Force" to="." method="_set_force"]
+[connection signal="value_changed" from="Controls/Panel/Rows/Concentration" to="." method="_set_concentration"]

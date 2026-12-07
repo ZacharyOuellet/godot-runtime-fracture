@@ -25,7 +25,7 @@ The project opens the plane-cut demo. The cube works in a clean checkout. Add th
 | **2** | Start or pause the cut planes, or run the benchmark |
 | **WASD / Right-click** | Fly / Toggle mouse look |
 
-In the fracture demo, set the cell count and impact force with the sliders, then left-click the cube to spawn rigid fragments. Aim using the center of the screen while mouse look is active.
+In the fracture demo, left-click the cube to spawn rigid fragments. Cells sets the piece count. Concentration ranges from uniform seeds at 0% to a tight cluster near the hit at 100%. Launch Speed controls how fast the pieces move along the hit direction. Aim using the center of the screen while mouse look is active.
 
 The benchmark slider sets the number of cubes from 1 to 64. Choose a preview method and run all three cap modes to see total fracture time and time per cube. Use **WASD** to fly around the grid and **right-click** to toggle mouse look. Every mode uses the same 16-seed pattern. The timing includes clipping, capping, validation, and mesh creation. Rendering and physics are outside the measurement. The usual cap fallbacks still apply.
 
