@@ -51,6 +51,16 @@ min_value = 1.0
 max_value = 64.0
 value = 16.0
 
+[node name="SeedCount" type="Label" parent="Controls/Panel/Rows"]
+layout_mode = 2
+
+[node name="Seeds" type="HSlider" parent="Controls/Panel/Rows"]
+layout_mode = 2
+min_value = 2.0
+max_value = 128.0
+step = 1.0
+value = 16.0
+
 [node name="Run" type="Button" parent="Controls/Panel/Rows" unique_id=1518477853]
 layout_mode = 2
 text = "Drop cubes (2)"
@@ -59,4 +69,5 @@ text = "Drop cubes (2)"
 layout_mode = 2
 
 [connection signal="value_changed" from="Controls/Panel/Rows/Count" to="." method="_set_cube_count"]
+[connection signal="value_changed" from="Controls/Panel/Rows/Seeds" to="." method="_set_seed_count"]
 [connection signal="pressed" from="Controls/Panel/Rows/Run" to="." method="_run_benchmark"]

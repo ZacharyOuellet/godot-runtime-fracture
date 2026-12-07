@@ -1,6 +1,5 @@
 extends "res://demo_scene.gd"
 
-const SEED_COUNT := 16
 const RANDOM_SEED := 27
 const SPACING := 3.0
 const DROP_HEIGHT := 2.0
@@ -12,6 +11,8 @@ const ImpactBody := preload("res://fracture_impact_body.gd")
 @onready var cubes: Node3D = $Cubes
 @onready var slider: HSlider = $Controls/Panel/Rows/Count
 @onready var count_label: Label = $Controls/Panel/Rows/CubeCount
+@onready var seeds: HSlider = $Controls/Panel/Rows/Seeds
+@onready var seeds_label: Label = $Controls/Panel/Rows/SeedCount
 @onready var run_button: Button = $Controls/Panel/Rows/Run
 @onready var results: Label = $Controls/Panel/Rows/Results
 
@@ -19,6 +20,7 @@ var bodies: Array[ImpactBody] = []
 var impacts := 0
 var fractured := 0
 var fracture_usec := 0
+var run_seed_count: int
 
 
 func _ready() -> void:
@@ -28,6 +30,10 @@ func _ready() -> void:
 
 func _set_cube_count(_value: float) -> void:
 	_reset_demo()
+
+
+func _set_seed_count(value: float) -> void:
+	seeds_label.text = "Seeds per cube: %d" % int(value)
 
 
 func _reset_demo() -> void:
@@ -60,7 +66,9 @@ func _reset_demo() -> void:
 		cubes.add_child(body)
 		bodies.append(body)
 
-	count_label.text = "%d cubes · %d seeds per cube" % [count, SEED_COUNT]
+	count_label.text = "Cubes: %d" % count
+	_set_seed_count(seeds.value)
+	seeds.editable = true
 	run_button.disabled = false
 	results.text = ""
 
@@ -75,7 +83,8 @@ func _handle_scene_key(key: Key) -> bool:
 func _run_benchmark() -> void:
 	if run_button.disabled:
 		return
-
+	run_seed_count = int(seeds.value)
+	seeds.editable = false
 	run_button.disabled = true
 	results.text = "Waiting for floor impacts…"
 	for body in bodies:
@@ -86,10 +95,10 @@ func _on_floor_impact(point: Vector3, _impulse: float, velocity: Vector3, spin: 
 	if not is_instance_valid(body) or body.get_parent() != cubes:
 		return
 	var start := Time.get_ticks_usec()
-	var fragments := body.shatter_on_impact(point, velocity, spin, SEED_COUNT, random_seed)
+	var fragments := body.shatter_on_impact(point, velocity, spin, run_seed_count, random_seed)
 	fracture_usec += Time.get_ticks_usec() - start
 	impacts += 1
-	if fragments.size() == SEED_COUNT:
+	if fragments.size() == run_seed_count:
 		fractured += 1
 	results.text = "%d/%d cubes fractured · %.2f ms total\n%.2f ms per impact" % [
 		fractured, bodies.size(), fracture_usec / 1000.0, fracture_usec / (1000.0 * impacts)
