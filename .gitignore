@@ -6,6 +6,12 @@
 /bin/**
 !project/bin/*.gdextension
 
+# Generated project libraries and Windows replacement files
+/project/bin/windows/
+
+# Local Python environment
+/.venv/
+
 # Ignore scons database
 .sconsign*.dblite
 
