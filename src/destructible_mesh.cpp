@@ -21,8 +21,8 @@ void DestructibleMesh::_bind_methods() {
 						 &DestructibleMesh::shatter, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("set_impact_focus", "focus"), &DestructibleMesh::set_impact_focus);
 	ClassDB::bind_method(D_METHOD("get_impact_focus"), &DestructibleMesh::get_impact_focus);
-	ClassDB::bind_method(D_METHOD("set_impact_directionality", "directionality"), &DestructibleMesh::set_impact_directionality);
-	ClassDB::bind_method(D_METHOD("get_impact_directionality"), &DestructibleMesh::get_impact_directionality);
+	ClassDB::bind_method(D_METHOD("set_impact_radius", "radius"), &DestructibleMesh::set_impact_radius);
+	ClassDB::bind_method(D_METHOD("get_impact_radius"), &DestructibleMesh::get_impact_radius);
 	ClassDB::bind_method(D_METHOD("set_interior_material", "material"), &DestructibleMesh::set_interior_material);
 	ClassDB::bind_method(D_METHOD("get_interior_material"), &DestructibleMesh::get_interior_material);
 	ClassDB::bind_method(D_METHOD("set_cap_triangulation", "mode"), &DestructibleMesh::set_cap_triangulation);
@@ -38,8 +38,8 @@ void DestructibleMesh::_bind_methods() {
 				 "set_use_delaunay_caps", "get_use_delaunay_caps");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "impact_focus", PROPERTY_HINT_RANGE, "0,1,0.01"),
 				 "set_impact_focus", "get_impact_focus");
-	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "impact_directionality", PROPERTY_HINT_RANGE, "0,1,0.01"),
-				 "set_impact_directionality", "get_impact_directionality");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "impact_radius", PROPERTY_HINT_RANGE, "0.01,1,0.01"),
+				 "set_impact_radius", "get_impact_radius");
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "interior_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
 				 "set_interior_material", "get_interior_material");
 }
@@ -75,13 +75,13 @@ double DestructibleMesh::get_impact_focus() const {
 	return impact_focus;
 }
 
-void DestructibleMesh::set_impact_directionality(double p_directionality) {
-	ERR_FAIL_COND(!std::isfinite(p_directionality));
-	impact_directionality = std::clamp(p_directionality, 0.0, 1.0);
+void DestructibleMesh::set_impact_radius(double p_radius) {
+	ERR_FAIL_COND(!std::isfinite(p_radius));
+	impact_radius = std::clamp(p_radius, 0.01, 1.0);
 }
 
-double DestructibleMesh::get_impact_directionality() const {
-	return impact_directionality;
+double DestructibleMesh::get_impact_radius() const {
+	return impact_radius;
 }
 
 void DestructibleMesh::set_interior_material(const Ref<Material> &p_material) {
@@ -195,12 +195,9 @@ TypedArray<ArrayMesh> DestructibleMesh::fracture_at(const Vector3 &p_world_posit
 	ERR_FAIL_COND_V_MSG(!transform.is_finite() || transform.basis.determinant() == 0, empty, "The fracture source transform must be invertible.");
 	const Transform3D inverse = transform.affine_inverse();
 	const Vector3 contact = inverse.xform(p_world_position);
-	const Vector3 direction = inverse.basis.xform(p_world_direction);
-	const Eigen::RowVector3d local_direction(direction.x, direction.y, direction.z);
-	ERR_FAIL_COND_V_MSG(!contact.is_finite() || !local_direction.allFinite() || local_direction.squaredNorm() == 0,
-						empty, "The impact could not be transformed into mesh-local space.");
+	ERR_FAIL_COND_V_MSG(!contact.is_finite(), empty, "The impact position could not be transformed into mesh-local space.");
 	const ImpactPattern pattern{
-		{ contact.x, contact.y, contact.z }, local_direction.normalized(), p_force / (1.0 + p_force), impact_focus, impact_directionality
+		{ contact.x, contact.y, contact.z }, impact_focus, impact_radius
 	};
 	return fracture_with_pattern(p_seed_count, p_random_seed, pattern);
 }

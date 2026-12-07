@@ -26,7 +26,7 @@
 			<param index="3" name="seed_count" type="int" />
 			<param index="4" name="random_seed" type="int" default="0" />
 			<description>
-				Returns capped Voronoi meshes in source-local coordinates, as in [method fracture]. The impact point and direction are in world space. Force is a nonnegative pattern strength. Greater force increases the influence of [member impact_focus] and [member impact_directionality]. Zero force gives the same result as [method fracture] with the same seed.
+				Returns capped Voronoi meshes in source-local coordinates, as in [method fracture]. Focused seeds are drawn from a Gaussian centered on the impact point, with points outside the mesh rejected. Set [member impact_radius] to change the spread. The [param world_direction] and [param force] arguments are retained for compatibility. Pass a finite, nonzero direction and a finite, nonnegative force. Set [member impact_focus] to zero for the same result as [method fracture] with the same seed.
 			</description>
 		</method>
 		<method name="shatter">
@@ -37,7 +37,7 @@
 			<param index="3" name="seed_count" type="int" />
 			<param index="4" name="random_seed" type="int" default="0" />
 			<description>
-				Generates impact-driven fragments as in [method fracture_at] and adds them as sibling rigid bodies with convex collision shapes. The source hides after a successful spawn. The force also sets the initial fragment speed along the impact direction. The bodies use Godot's default mass and collision detection settings. Zero force leaves gravity and contacts to drive motion. Disable any separate collider for the intact object. To reuse the source, free the returned bodies and show the source again.
+				Generates impact-driven fragments as in [method fracture_at] and adds them as sibling rigid bodies with convex collision shapes. The source hides after a successful spawn. Force sets the initial fragment speed along the impact direction. The bodies use Godot's default mass and collision detection settings. Zero force leaves gravity and contacts to drive motion. Disable any separate collider for the intact object. To reuse the source, free the returned bodies and show the source again.
 			</description>
 		</method>
 		<method name="update_cut">
@@ -67,11 +67,11 @@
 		<member name="cap_triangulation" type="int" setter="set_cap_triangulation" getter="get_cap_triangulation" enum="DestructibleMesh.CapTriangulationMode" default="0">
 			Selects the cap triangulation algorithm for subsequent cuts.
 		</member>
-		<member name="impact_directionality" type="float" setter="set_impact_directionality" getter="get_impact_directionality" default="0.45">
-			Shifts focused samples along the impact direction and elongates the distribution along that axis. Range is 0 to 1.
-		</member>
 		<member name="impact_focus" type="float" setter="set_impact_focus" getter="get_impact_focus" default="0.8">
-			Increases the share of samples placed near the impact point. Range is 0 to 1.
+			Probability of trying a focused sample for each seed. If all focused candidates are rejected, that seed uses a uniform point. Range is 0 to 1.
+		</member>
+		<member name="impact_radius" type="float" setter="set_impact_radius" getter="get_impact_radius" default="0.18">
+			Sets the standard deviation of the Gaussian falloff as a fraction of the source mesh bounding-box diagonal. Range is 0.01 to 1.
 		</member>
 		<member name="interior_material" type="Material" setter="set_interior_material" getter="get_interior_material">
 			Material for newly generated caps. If empty, caps use the first source surface's material.

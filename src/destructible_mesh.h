@@ -35,7 +35,7 @@ private:
 
 	CapTriangulationMode cap_triangulation = CAP_DELAUNAY;
 	double impact_focus = 0.8;
-	double impact_directionality = 0.45;
+	double impact_radius = 0.18;
 	std::vector<godot::ObjectID> fragment_ids;
 
 	void init_mesh();
@@ -61,8 +61,8 @@ public:
 	bool get_use_delaunay_caps() const;
 	void set_impact_focus(double p_focus);
 	double get_impact_focus() const;
-	void set_impact_directionality(double p_directionality);
-	double get_impact_directionality() const;
+	void set_impact_radius(double p_radius);
+	double get_impact_radius() const;
 	void set_interior_material(const godot::Ref<godot::Material> &p_material);
 	godot::Ref<godot::Material> get_interior_material() const;
 
