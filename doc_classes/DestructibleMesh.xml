@@ -5,7 +5,7 @@
 	</brief_description>
 	<description>
 		Each call to [method update_cut] or [method update_cuts] starts from the source mesh captured when the node becomes ready. The cut planes are in world space. The [member cap_triangulation] property selects how cut boundaries are closed. Caps support simple boundary loops with consistent source winding and shared edges. Cross-sections with holes or ambiguous boundaries can remain open.
-		Clipped exterior faces keep the source UVs and surface materials. Caps use plane-projected UVs at one texture repeat per mesh-local unit, with matching coordinates on either side of a shared fracture plane. Caps are emitted as a separate surface and can use [member interior_material].
+		Clipped exterior faces keep the source UVs and surface materials. All caps use the same oblique projection in source-local space, so identical exported positions have identical interior UVs across faces and fragments. Texture density varies with the angle between a face and the projection plane. Caps are emitted as a separate surface and can use [member interior_material].
 	</description>
 	<tutorials>
 	</tutorials>

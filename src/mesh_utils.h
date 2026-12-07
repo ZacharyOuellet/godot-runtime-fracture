@@ -41,22 +41,30 @@ inline godot::Ref<godot::ArrayMesh> toArrayMesh(const Eigen::MatrixX3d &V, const
 		bool has_uv = false;
 	};
 	constexpr int interior_id = std::numeric_limits<int>::max();
+	const Eigen::Vector3d cap_u = Eigen::Vector3d(2, -1, 0).normalized();
+	const Eigen::Vector3d cap_v = Eigen::Vector3d(3, 6, -5).normalized();
 	std::map<int, Surface> surfaces;
 	const bool has_attributes = attributes && attributes->size() == static_cast<size_t>(F.rows());
 	for (int row = 0; row < F.rows(); row++) {
 		const FaceAttributes *face = has_attributes ? &(*attributes)[row] : nullptr;
 		const int source_id = face ? face->surface : 0;
+		const bool is_cap = source_id == cap_surface;
 		// Put the cap after the exterior surfaces.
-		Surface &surface = surfaces[source_id == cap_surface ? interior_id : source_id];
-		surface.has_uv |= face && face->has_uv;
+		Surface &surface = surfaces[is_cap ? interior_id : source_id];
+		surface.has_uv |= is_cap || (face && face->has_uv);
 		Eigen::Vector3i vertex_ids = F.row(row);
 		Eigen::Vector3d face_normal = N.row(row);
 		// Change winding order because godot is clockwise
 		for (int i : { 1, 0, 2 }) {
 			surface.indices.append(surface.verts.size());
-			surface.verts.append(godot::Vector3(V(vertex_ids(i), 0), V(vertex_ids(i), 1), V(vertex_ids(i), 2)));
+			const godot::Vector3 position(V(vertex_ids(i), 0), V(vertex_ids(i), 1), V(vertex_ids(i), 2));
+			surface.verts.append(position);
 			surface.normals.append(godot::Vector3(face_normal[0], face_normal[1], face_normal[2]));
-			if (has_attributes) {
+			if (is_cap) {
+				// Use the same projection for every interior face, at the precision of the exported position.
+				const Eigen::Vector3d point(position.x, position.y, position.z);
+				surface.uv.append(godot::Vector2(point.dot(cap_u), point.dot(cap_v)));
+			} else if (has_attributes) {
 				surface.uv.append(godot::Vector2(face->uv[i].x(), face->uv[i].y()));
 			}
 		}
@@ -379,26 +387,9 @@ inline bool cut_mesh_with_plane(
 	const bool needs_cap = (distance.array() < 0).any() && (distance.array() > 0).any();
 	const bool closed = !needs_cap || cap_mesh_with_plane(VO, FO, p, normal, tolerance, strategy);
 	if (out_attributes) {
-		const Eigen::Index first_cap = static_cast<Eigen::Index>(clipped_attributes.size());
-		if (first_cap < FO.rows()) {
-			// Opposite sides of a shared plane use the same orthonormal UV basis and origin.
-			Eigen::Index major_axis, minor_axis;
-			normal.cwiseAbs().maxCoeff(&major_axis);
-			normal.cwiseAbs().minCoeff(&minor_axis);
-			const Eigen::RowVector3d canonical_normal = normal[major_axis] < 0 ? -normal : normal;
-			const Eigen::RowVector3d u = canonical_normal.cross(Eigen::RowVector3d::Unit(minor_axis)).normalized();
-			const Eigen::RowVector3d v = canonical_normal.cross(u);
-			for (Eigen::Index face_index = first_cap; face_index < FO.rows(); ++face_index) {
-				FaceAttributes cap;
-				cap.surface = cap_surface;
-				cap.has_uv = true;
-				for (int i = 0; i < 3; ++i) {
-					const auto position = VO.row(FO(face_index, i));
-					cap.uv[i] = Eigen::Vector2d(position.dot(u), position.dot(v));
-				}
-				clipped_attributes.push_back(cap);
-			}
-		}
+		FaceAttributes cap;
+		cap.surface = cap_surface;
+		clipped_attributes.resize(FO.rows(), cap);
 		*out_attributes = std::move(clipped_attributes);
 	}
 	return closed;
