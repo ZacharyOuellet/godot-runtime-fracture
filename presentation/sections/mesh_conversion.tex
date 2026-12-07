@@ -1,0 +1,22 @@
+% !TEX root = ../slides.tex
+\section{Mesh conversion}
+\begin{frame}{Mesh conversion}
+  \begin{columns}[c,onlytextwidth]
+    \column{.52\textwidth}
+    \begin{itemize}
+      \item Transfer vertex positions and triangle indices between Godot and the geometry code.
+      \item Reverse triangle winding during conversion to match Godot's convention.
+      \item Use separate render vertices so each triangle can have its own normal.
+    \end{itemize}
+    \column{.45\textwidth}
+    \centering
+    \begin{minipage}[t]{.47\linewidth}\centering
+      \fig{.30\textheight}{smooth-normals.png}
+      \figurecaption{Smooth normals}{}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{.47\linewidth}\centering
+      \fig{.30\textheight}{flat-normals.png}
+      \figurecaption{Flat normals}{}
+    \end{minipage}
+  \end{columns}
+\end{frame}

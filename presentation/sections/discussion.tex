@@ -1,0 +1,63 @@
+% !TEX root = ../slides.tex
+\section{Discussion}
+\begin{frame}{Discussion}
+  \begin{columns}[c,onlytextwidth]
+    \column{.62\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=\linewidth,height=.64\textheight,
+        xlabel={Cubes dropped},ylabel={Total time (s)},
+        xmin=0,xmax=68,ymin=0,ymax=3.1,
+        xtick={1,9,16,25,36,49,64},ytick={0,1,2,3},
+        tick label style={font=\scriptsize},label style={font=\small},
+        axis lines=left,ymajorgrids,grid style={black!15}
+      ]
+        \addplot[teal!85!black,thick,mark=*,mark size=2pt]
+          coordinates {(1,.05133) (4,.17463) (9,.36580) (16,.62237)
+                       (25,1.12536) (36,1.57855) (49,2.06054) (64,2.84797)};
+      \end{axis}
+    \end{tikzpicture}
+    \figurecaption{Ear clipping at 32 seeds per cube}{}
+    \column{.34\textwidth}
+    \begin{itemize}
+      \item Total time reached \textbf{2.85 s} at 64 cubes.
+      \item From 4 to 64 cubes, the average stayed between \textbf{38.90 and 45.01 ms per impact}.
+    \end{itemize}
+  \end{columns}
+  \credit{Timing sums fracture and rigid-body creation across impacts. It excludes the fall, simulation steps, and rendering.}
+\end{frame}
+
+\begin{frame}{Discussion}
+  \begin{columns}[c,onlytextwidth]
+    \column{.53\textwidth}
+    \textbf{64 cubes with 32 seeds each}
+    \medskip
+
+    \small
+    \begin{tabular}{@{}lrr@{}}
+      \toprule
+      Cap mode & Total (s) & ms/impact \\
+      \midrule
+      Ear clipping  & 2.675 & 41.80 \\
+      Triangle fan  & 2.682 & 41.91 \\
+      Delaunay      & 2.918 & 45.59 \\
+      \bottomrule
+    \end{tabular}
+
+    \medskip
+    A second ear-clipping run took \textbf{44.50 ms per impact}.
+    \column{.43\textwidth}
+    \centering
+    \fig{.52\textheight}{benchmark-ear-clipping-64-32.png}
+    \figurecaption{Recorded 64-cube ear-clipping run}{}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Discussion}
+  \begin{itemize}
+    \item \textbf{Frame lag.} Synchronous fracture can stall a frame. Multithreading could move mesh generation off the main thread.
+    \item \textbf{Convex meshes only.} Concave inputs remain outside the current scope.
+    \item \textbf{Distorted interior UVs.} A procedural shader could sample a 3D pattern in mesh space and avoid the distortion from planar UV projection.
+  \end{itemize}
+\end{frame}

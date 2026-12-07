@@ -1,0 +1,47 @@
+% !TEX root = ../slides.tex
+\section{Plane clipping}
+\begin{frame}{Plane clipping}
+  \begin{columns}[c,onlytextwidth]
+    \column{.52\textwidth}
+    \begin{itemize}
+      \item Use signed distances to keep the part of each triangle on the positive side of the plane~\cite{sutherland1974}.
+      \item Interpolate a new vertex where an edge crosses the plane.
+      \item Triangulate the surviving polygons. The cut leaves an open boundary for the cap.
+    \end{itemize}
+    \column{.45\textwidth}
+    \centering
+    \fig{.53\textheight}{open-cut.png}
+    \figurecaption{Clipped cube and teapot with back-face culling}{}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Plane clipping}
+  \centering
+  \begin{minipage}[t]{.32\textwidth}
+    \vspace{0pt}
+    \centering
+    \fig{.40\textheight}{triangle-clip.png}
+    \figurecaption{A triangle clipped}{}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{.64\textwidth}
+    \vspace{0pt}
+    \centering
+    \begin{minipage}[t]{.48\linewidth}
+      \vspace{0pt}
+      \centering
+      \fig{.40\textheight}{plane-cube-clipped-face.png}
+      \par\smallskip{\scriptsize (a) Solid view}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{.48\linewidth}
+      \vspace{0pt}
+      \centering
+      \fig{.40\textheight}{plane-cube-clipped-wireframe.png}
+      \par\smallskip{\scriptsize (b) Wireframe view}
+    \end{minipage}
+    \figurecaption{Cube after clipping}{}
+  \end{minipage}
+  \medskip\par
+  \small The cut runs on every triangle of the cube.
+\end{frame}

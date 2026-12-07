@@ -1,0 +1,17 @@
+% !TEX root = ../slides.tex
+\section{Convex Voronoi fracture}
+\begin{frame}{Convex Voronoi fracture}
+  \begin{columns}[c,onlytextwidth]
+    \column{.52\textwidth}
+    \begin{enumerate}
+      \item Place seeds inside the shell. Uniform sampling uses volume-weighted tetrahedra.
+      \item Start each cell with a copy of the source.
+      \item Clip and cap against each perpendicular bisector, nearest seeds first.
+    \end{enumerate}
+    \column{.45\textwidth}
+    \centering
+    \fig{.55\textheight}{voronoi-cells.jpg}\par
+    \figurecaption{Partition into 100 Voronoi cells \cite{bishay2013}}{}
+  \end{columns}
+  \credit{Each cut may trim caps from previous cuts.}
+\end{frame}

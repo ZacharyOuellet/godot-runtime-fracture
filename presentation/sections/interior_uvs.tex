@@ -1,0 +1,26 @@
+% !TEX root = ../slides.tex
+\section{Interior UVs}
+\begin{frame}{Interior UVs}
+  \begin{itemize}
+    \item Project cap vertices onto a shared oblique plane in mesh space.
+    \item Shared positions get the same UVs, preserving texture continuity along edges between cap faces and across fragments.
+    \item The projection compresses the texture on faces that are nearly edge-on to it.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Interior UVs}
+  \centering
+  \begin{minipage}[t]{.47\textwidth}
+    \centering
+    \fig{.55\textheight}{uv-exterior.png}
+    \figurecaption{Blue checker pattern on the original exterior}{}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{.47\textwidth}
+    \centering
+    \fig{.55\textheight}{uv-interior.png}
+    \figurecaption{Orange checker pattern on exposed fracture faces}{}
+  \end{minipage}
+  \medskip\par
+  \small Look for the original checker scale on the exterior and projection compression on the caps.
+\end{frame}

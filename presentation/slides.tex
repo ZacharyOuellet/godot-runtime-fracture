@@ -1,0 +1,67 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[english]{babel}
+\usepackage[no-math]{fontspec}
+\usetheme[numbering=fullbar,nofirafonts]{focus}
+\usepackage[T1]{fontenc}
+\usepackage[sfdefault]{FiraSans}
+\usepackage{FiraMono}
+\usefonttheme{professionalfonts}
+\usepackage{amsmath,graphicx,booktabs,tikz,pgfplots,caption}
+\usetikzlibrary{arrows.meta}
+\pgfplotsset{compat=1.18}
+\graphicspath{{figures/}}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{bibliography item}{\insertbiblabel}
+\captionsetup{font=scriptsize,labelfont=bf,labelsep=colon,skip=3pt}
+\newcommand{\figurecaption}[2]{\captionof{figure}{#1\if\relax\detokenize{#2}\relax\else\space{\itshape (#2)}\fi}}
+\newcommand{\credit}[1]{\par\smallskip{\scriptsize #1}}
+\newcommand{\fig}[2]{\includegraphics[width=\linewidth,height=#1,keepaspectratio]{#2}}
+\title{Mesh Fracture in Godot}
+\author{Zachary Ouellet}
+\institute{SDE880 -- École de technologie supérieure}
+\date{Fall 2026}
+\footlineinfo{Mesh Fracture in Godot}
+% Drop a PNG into figures/ with the requested filename to replace its placeholder.
+\newcommand{\gameshot}[3]{%
+  \begin{minipage}[t]{.47\textwidth}
+    \centering
+    \IfFileExists{figures/#1}{%
+      \includegraphics[width=\linewidth,height=.40\textheight,keepaspectratio]{figures/#1}%
+    }{%
+      \begin{tikzpicture}
+        \node[draw=black!35,dashed,fill=white!65,minimum height=.40\textheight,
+          text width=.84\linewidth,align=center,inner sep=3pt]
+          {\small #3\par\medskip{\scriptsize\ttfamily\detokenize{#1}}};
+      \end{tikzpicture}%
+    }
+    \figurecaption{#2}{}
+  \end{minipage}%
+}
+\newcommand{\videopanel}[2]{%
+  \begin{minipage}[t]{.47\textwidth}
+    \centering
+    \begin{tikzpicture}[x=\linewidth,y=1cm]
+      \fill[black!85] (0,0) rectangle (.98,2.8);
+      \node[white,font=\Large\bfseries] at (.49,1.4) {Video #1};
+    \end{tikzpicture}
+    \figurecaption{#2}{}
+  \end{minipage}%
+}
+\AtBeginSection{}
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+\input{sections/development_environment}
+\input{sections/objectives}
+\input{sections/mesh_conversion}
+\input{sections/plane_clipping}
+\input{sections/watertight_caps}
+\input{sections/convex_voronoi_fracture}
+\input{sections/impact_driven_seeds}
+\input{sections/fragment_physics}
+\input{sections/exterior_uvs}
+\input{sections/interior_uvs}
+\input{sections/discussion}
+\appendix
+\input{sections/references}
+\end{document}

@@ -1,0 +1,19 @@
+% !TEX root = ../slides.tex
+\section{Fragment physics}
+\begin{frame}{Fragment physics}
+  \begin{itemize}
+    \item Sum the floor contact impulses for the Jolt physics step.
+    \item If the magnitude exceeds the threshold, defer shattering until after the callback.
+    \item Spawn one rigid body with a convex collider per fragment and disable the intact collider.
+    \item Inherit pre-contact spin and linear velocity, including the tangential term $\boldsymbol{\omega}\times\mathbf{r}$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Fragment physics}
+  \centering
+  \videopanel{3}{Low drop}
+  \hfill
+  \videopanel{4}{High drop}
+  \medskip\par
+  \small The same cube and floor produce different outcomes as impact impulse changes.
+\end{frame}
