@@ -3,16 +3,7 @@
 [ext_resource type="Script" uid="uid://rqmb68506qd" path="res://cut_plane.gd" id="1_8lvy3"]
 [ext_resource type="Script" uid="uid://6sb7fxh2cyra" path="res://destructible_mesh.gd" id="1_wcwec"]
 [ext_resource type="Script" uid="uid://cte4jalives85" path="res://addons/sk_fly_camera/src/fly_camera.gd" id="2_n51mc"]
-[ext_resource type="Script" path="res://cut_demo.gd" id="3_demo"]
-
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_npwjr"]
-
-[sub_resource type="Sky" id="Sky_85ri6"]
-sky_material = SubResource("ProceduralSkyMaterial_npwjr")
-
-[sub_resource type="Environment" id="Environment_bpmhk"]
-background_mode = 2
-sky = SubResource("Sky_85ri6")
+[ext_resource type="Script" uid="uid://bjxdcnwpnhomq" path="res://cut_demo.gd" id="3_demo"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_n51mc"]
 
@@ -28,9 +19,6 @@ albedo_color = Color(1, 0, 0, 0.30588236)
 [node name="Node" type="Node3D" unique_id=1771325713]
 script = ExtResource("3_demo")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=311569536]
-environment = SubResource("Environment_bpmhk")
-
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1118680679]
 transform = Transform3D(-0.48320514, -0.87532413, -0.017901633, -0.69741917, 0.37247455, 0.61226547, -0.5292629, 0.30833477, -0.7904496, 0, 0, 0)
 
@@ -41,8 +29,7 @@ mesh = SubResource("BoxMesh_n51mc")
 script = ExtResource("1_wcwec")
 
 [node name="FlyCamera" type="CharacterBody3D" parent="." unique_id=1764508149]
-position = Vector3(4, 2.8, -4)
-rotation = Vector3(-0.33, 2.62, 0)
+transform = Transform3D(-0.8670267, -0.16145825, 0.47137672, 0, 0.94604236, 0.32404304, -0.49826175, 0.28095397, -0.82024395, 4, 2.8, -4)
 script = ExtResource("2_n51mc")
 fly_speed = 5.0
 metadata/_custom_type_script = "uid://cte4jalives85"
@@ -55,7 +42,7 @@ optional_mesh_path = "res://utah_teapot.obj"
 [node name="Planes" type="Node3D" parent="." unique_id=691166546]
 
 [node name="CutPlane" type="MeshInstance3D" parent="Planes" unique_id=2044398688]
-transform = Transform3D(0.40562254, -0.4561192, -0.7921023, -0.12904198, 0.82933843, -0.5436415, 0.90488595, 0.32272762, 0.2775398, -0.06150961, -0.74002695, 0.8151002)
+transform = Transform3D(0.40562254, -0.4561192, -0.7921023, -0.12904198, 0.82933843, -0.5436415, 0.90488595, 0.32272762, 0.2775398, -0.17489731, -0.74002695, 0.8151002)
 mesh = SubResource("QuadMesh_npwjr")
 skeleton = NodePath("../..")
 surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
@@ -65,7 +52,7 @@ speed = 1.0
 stop = true
 
 [node name="CutPlane2" type="MeshInstance3D" parent="Planes" unique_id=1005920982]
-transform = Transform3D(-0.49337414, -0.8189229, -0.2931692, -0.7560501, 0.570404, -0.32098013, 0.43008262, 0.06328729, -0.9005689, -0.394562, -1.7889452, 3.7045627)
+transform = Transform3D(-0.4563235, -0.70082504, -0.5482828, -0.62673837, 0.69054157, -0.36104268, 0.63163954, 0.1788777, -0.7543439, 0.21148431, -1.7889454, 3.7090325)
 mesh = SubResource("QuadMesh_npwjr")
 skeleton = NodePath("../CutPlane")
 surface_material_override/0 = SubResource("StandardMaterial3D_jm57v")
@@ -74,16 +61,16 @@ amplitude = 3.0
 speed = 1.0
 stop = true
 
-[node name="Controls" type="CanvasLayer" parent="."]
+[node name="Controls" type="CanvasLayer" parent="." unique_id=719495343]
 
-[node name="Panel" type="PanelContainer" parent="Controls"]
+[node name="Panel" type="PanelContainer" parent="Controls" unique_id=1963569668]
 custom_minimum_size = Vector2(310, 0)
 offset_left = 16.0
 offset_top = 16.0
 
-[node name="Rows" type="VBoxContainer" parent="Controls/Panel"]
+[node name="Rows" type="VBoxContainer" parent="Controls/Panel" unique_id=215798018]
 layout_mode = 2
 
-[node name="Actions" type="Label" parent="Controls/Panel/Rows"]
+[node name="Actions" type="Label" parent="Controls/Panel/Rows" unique_id=1412848278]
 layout_mode = 2
 text = "2 Start or pause the cut planes"

@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bpi0e58a83r6r"]
 
 [ext_resource type="Shader" uid="uid://b0ydceix41irp" path="res://uv_grid.gdshader" id="2_grid"]
 

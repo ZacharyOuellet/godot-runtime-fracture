@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bcn4rgu281eqx" path="res://fracture_demo.gd" id="1_demo"]
 [ext_resource type="Script" uid="uid://cte4jalives85" path="res://addons/sk_fly_camera/src/fly_camera.gd" id="2_xdetx"]
-[ext_resource type="PackedScene" path="res://destructible_cube.tscn" id="3_cube"]
+[ext_resource type="PackedScene" uid="uid://bpi0e58a83r6r" path="res://destructible_cube.tscn" id="3_cube"]
 [ext_resource type="Script" uid="uid://dup0yeoursfd8" path="res://fracture_impact_body.gd" id="4_impact"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
@@ -74,6 +74,22 @@ min_value = 0.05
 max_value = 3.0
 step = 0.05
 value = 2.0
+
+[node name="LinearSpeed" type="SpinBox" parent="Controls/Panel/Rows" unique_id=837913276]
+layout_mode = 2
+min_value = -5.0
+max_value = 5.0
+step = 0.05
+prefix = "Linear X"
+suffix = "m/s"
+
+[node name="AngularSpeed" type="SpinBox" parent="Controls/Panel/Rows" unique_id=1241808635]
+layout_mode = 2
+min_value = -10.0
+max_value = 10.0
+step = 0.05
+prefix = "Angular Y"
+suffix = "rad/s"
 
 [node name="ConcentrationLabel" type="Label" parent="Controls/Panel/Rows" unique_id=558497955]
 layout_mode = 2

@@ -18,7 +18,6 @@ const ImpactBody := preload("res://fracture_impact_body.gd")
 
 var bodies: Array[ImpactBody] = []
 var impacts := 0
-var fractured := 0
 var fracture_usec := 0
 var run_seed_count: int
 
@@ -36,13 +35,17 @@ func _set_seed_count(value: float) -> void:
 	seeds_label.text = "Seeds per cube: %d" % int(value)
 
 
+func _apply_cap_mode() -> void:
+	for body in bodies:
+		body.source.cap_triangulation = cap_mode
+
+
 func _reset_demo() -> void:
 	for child in cubes.get_children():
 		cubes.remove_child(child)
 		child.queue_free()
 	bodies.clear()
 	impacts = 0
-	fractured = 0
 	fracture_usec = 0
 
 	var count := int(slider.value)
@@ -66,9 +69,11 @@ func _reset_demo() -> void:
 		cubes.add_child(body)
 		bodies.append(body)
 
+	_apply_cap_mode()
 	count_label.text = "Cubes: %d" % count
 	_set_seed_count(seeds.value)
 	seeds.editable = true
+	cap_selector.disabled = false
 	run_button.disabled = false
 	results.text = ""
 
@@ -85,6 +90,7 @@ func _run_benchmark() -> void:
 		return
 	run_seed_count = int(seeds.value)
 	seeds.editable = false
+	cap_selector.disabled = true
 	run_button.disabled = true
 	results.text = "Waiting for floor impacts…"
 	for body in bodies:
@@ -95,11 +101,9 @@ func _on_floor_impact(point: Vector3, _impulse: float, velocity: Vector3, spin: 
 	if not is_instance_valid(body) or body.get_parent() != cubes:
 		return
 	var start := Time.get_ticks_usec()
-	var fragments := body.shatter_on_impact(point, velocity, spin, run_seed_count, random_seed)
+	body.shatter_on_impact(point, velocity, spin, run_seed_count, random_seed)
 	fracture_usec += Time.get_ticks_usec() - start
 	impacts += 1
-	if fragments.size() == run_seed_count:
-		fractured += 1
-	results.text = "%d/%d cubes fractured · %.2f ms total\n%.2f ms per impact" % [
-		fractured, bodies.size(), fracture_usec / 1000.0, fracture_usec / (1000.0 * impacts)
+	results.text = "%.2f ms total\n%.2f ms per impact" % [
+		fracture_usec / 1000.0, fracture_usec / (1000.0 * impacts)
 	]

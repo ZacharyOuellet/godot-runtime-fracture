@@ -14,14 +14,14 @@ script = ExtResource("1_benchmark")
 
 [node name="Cubes" type="Node3D" parent="." unique_id=158070239]
 
-[node name="Floor" type="StaticBody3D" parent="."]
-position = Vector3(0, -0.15, 0)
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1904228896]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=997368893]
 mesh = SubResource("BoxMesh_floor")
 
-[node name="Shape" type="CollisionShape3D" parent="Floor"]
+[node name="Shape" type="CollisionShape3D" parent="Floor" unique_id=1852691231]
 shape = SubResource("BoxShape3D_floor")
 
 [node name="FlyCamera" type="CharacterBody3D" parent="." unique_id=275884720]
@@ -51,14 +51,13 @@ min_value = 1.0
 max_value = 64.0
 value = 16.0
 
-[node name="SeedCount" type="Label" parent="Controls/Panel/Rows"]
+[node name="SeedCount" type="Label" parent="Controls/Panel/Rows" unique_id=1204865882]
 layout_mode = 2
 
-[node name="Seeds" type="HSlider" parent="Controls/Panel/Rows"]
+[node name="Seeds" type="HSlider" parent="Controls/Panel/Rows" unique_id=1035516038]
 layout_mode = 2
 min_value = 2.0
 max_value = 128.0
-step = 1.0
 value = 16.0
 
 [node name="Run" type="Button" parent="Controls/Panel/Rows" unique_id=1518477853]

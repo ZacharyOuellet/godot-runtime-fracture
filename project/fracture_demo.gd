@@ -11,6 +11,8 @@ const ImpactBody := preload("res://fracture_impact_body.gd")
 @onready var drop_height: HSlider = $Controls/Panel/Rows/DropHeight
 @onready var height_label: Label = $Controls/Panel/Rows/HeightLabel
 @onready var drop_button: Button = $Controls/Panel/Rows/Drop
+@onready var linear_speed: SpinBox = $Controls/Panel/Rows/LinearSpeed
+@onready var angular_speed: SpinBox = $Controls/Panel/Rows/AngularSpeed
 @onready var concentration: HSlider = $Controls/Panel/Rows/Concentration
 @onready var concentration_label: Label = $Controls/Panel/Rows/ConcentrationLabel
 @onready var status: Label = $Controls/Panel/Rows/Status
@@ -20,10 +22,15 @@ var impact_queued := false
 
 
 func _ready() -> void:
+	cap_mode = source.cap_triangulation
 	super._ready()
 	_set_cell_count(cells.value)
 	_set_concentration(concentration.value)
 	_reset_demo()
+
+
+func _apply_cap_mode() -> void:
+	source.cap_triangulation = cap_mode
 
 
 func _set_cell_count(value: float) -> void:
@@ -57,6 +64,8 @@ func _drop() -> void:
 	drop_height.editable = false
 	status.text = "Impulse must exceed %.1f to fracture. R to reset." % ImpactBody.BREAK_IMPULSE
 	target.release()
+	target.linear_velocity = Vector3.RIGHT * linear_speed.value
+	target.angular_velocity = Vector3.UP * angular_speed.value
 
 
 func _on_floor_impact(point: Vector3, impulse: float, velocity: Vector3, spin: Vector3) -> void:
