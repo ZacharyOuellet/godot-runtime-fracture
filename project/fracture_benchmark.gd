@@ -4,6 +4,7 @@ const SEED_COUNT := 16
 const RANDOM_SEED := 27
 const SPACING := 3.0
 const DROP_HEIGHT := 2.0
+const TILT := deg_to_rad(8.0)
 const CUBE_SCENE := preload("res://destructible_cube.tscn")
 const ImpactBody := preload("res://fracture_impact_body.gd")
 
@@ -53,6 +54,8 @@ func _reset_demo() -> void:
 		var row := floori(float(index) / columns)
 		body.position = SPACING * (Vector3(index % columns, 0, row) - center)
 		body.position.y = DROP_HEIGHT + body.get_node("Shape").shape.size.y / 2.0
+		var tilt_angle := index * TAU / 7.0
+		body.rotation = Vector3(TILT * cos(tilt_angle), 0.0, TILT * sin(tilt_angle))
 		body.floor_impact.connect(_on_floor_impact.bind(body, RANDOM_SEED + index), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 		cubes.add_child(body)
 		bodies.append(body)
