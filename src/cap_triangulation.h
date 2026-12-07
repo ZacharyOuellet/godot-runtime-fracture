@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <utility>
@@ -73,20 +74,45 @@ public:
 class DelaunayCap final : public CapStrategy {
 public:
 	bool triangulate(const Geometry &geometry, std::vector<int> loop, Triangles &caps) const override {
-		if (!EarClippingCap().triangulate(geometry, std::move(loop), caps)) {
+		if (!EarClippingCap().triangulate(geometry, loop, caps)) {
 			return false;
 		}
-		// Each pass flips one interior diagonal, using positions from the original
-		// plane. Boundary edges have no second face and cannot be flipped.
+		const Eigen::Vector3d normal = geometry.outward.normalized().transpose();
+		const Eigen::Vector3d u = normal.unitOrthogonal();
+		const Eigen::Vector3d v = normal.cross(u);
+		const Eigen::RowVector3d origin = geometry.vertices.row(loop.front());
+		std::map<int, Eigen::Vector2d> projected;
+		for (int index : loop) {
+			const Eigen::RowVector3d offset = geometry.vertices.row(index) - origin;
+			projected.emplace(index, Eigen::Vector2d(offset.dot(u), offset.dot(v)));
+		}
+		// Boundary edges have no second face and cannot be flipped.
 		const size_t flip_limit = caps.size() * caps.size();
-		for (size_t i = 0; i < flip_limit && flip_diagonal(geometry, caps); ++i) {
+		for (size_t i = 0; i < flip_limit && flip_diagonal(geometry, projected, caps); ++i) {
 		}
 		return true;
 	}
 
 private:
-	static bool flip_diagonal(const Geometry &geometry, Triangles &caps) {
-		const auto &vertices = geometry.vertices;
+	static bool inside_circumcircle(const Eigen::Vector2d &a, const Eigen::Vector2d &b,
+			const Eigen::Vector2d &c, const Eigen::Vector2d &d) {
+		// Translate d to the origin. For counterclockwise abc, a positive
+		// determinant places d inside the circumcircle.
+		const Eigen::Vector2d ad = a - d;
+		const Eigen::Vector2d bd = b - d;
+		const Eigen::Vector2d cd = c - d;
+		const double a_term = ad.squaredNorm() * (bd.x() * cd.y() - bd.y() * cd.x());
+		const double b_term = bd.squaredNorm() * (cd.x() * ad.y() - cd.y() * ad.x());
+		const double c_term = cd.squaredNorm() * (ad.x() * bd.y() - ad.y() * bd.x());
+		const double scale =
+				ad.squaredNorm() * (std::abs(bd.x() * cd.y()) + std::abs(bd.y() * cd.x())) +
+				bd.squaredNorm() * (std::abs(cd.x() * ad.y()) + std::abs(cd.y() * ad.x())) +
+				cd.squaredNorm() * (std::abs(ad.x() * bd.y()) + std::abs(ad.y() * bd.x()));
+		return a_term + b_term + c_term > 64 * std::numeric_limits<double>::epsilon() * scale;
+	}
+
+	static bool flip_diagonal(const Geometry &geometry,
+			const std::map<int, Eigen::Vector2d> &projected, Triangles &caps) {
 		std::map<std::pair<int, int>, std::pair<size_t, int>> edges;
 		for (size_t face = 0; face < caps.size(); ++face) {
 			for (int k = 0; k < 3; ++k) {
@@ -99,15 +125,10 @@ private:
 				}
 				const auto [neighbor, d] = edge->second;
 				if (geometry.turn(c, d, b) <= geometry.area_tolerance ||
-					geometry.turn(d, c, a) <= geometry.area_tolerance) {
+						geometry.turn(d, c, a) <= geometry.area_tolerance) {
 					continue;
 				}
-				// An edge is locally DelaunayCap when the opposite angles sum to
-				// at most pi. Evaluate the cotangent sum without dividing by area.
-				const double left = (vertices.row(a) - vertices.row(c)).dot(vertices.row(b) - vertices.row(c)) * geometry.turn(b, a, d);
-				const double right = (vertices.row(a) - vertices.row(d)).dot(vertices.row(b) - vertices.row(d)) * geometry.turn(a, b, c);
-				const double roundoff = 64 * std::numeric_limits<double>::epsilon() * (std::abs(left) + std::abs(right));
-				if (left + right < -roundoff) {
+				if (inside_circumcircle(projected.at(a), projected.at(b), projected.at(c), projected.at(d))) {
 					caps[face] = { c, d, b };
 					caps[neighbor] = { d, c, a };
 					return true;
