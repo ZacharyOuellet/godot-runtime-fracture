@@ -37,6 +37,7 @@ public:
 
 	bool prepare();
 	bool contains(const Eigen::RowVector3d &point) const;
+	Eigen::RowVector3d impact_normal(const Eigen::RowVector3d &point) const;
 	Eigen::RowVector3d sample(std::mt19937_64 &random) const;
 };
 
@@ -55,10 +56,10 @@ double closed_volume(const Eigen::MatrixX3d &vertices, const Eigen::MatrixX3i &f
 		// Measure the edges from the actual vertex values so that the check
 		// also catches a triangle that loses its area in the render format.
 		const auto first = (vertices.row(faces(i, 1)).template cast<Scalar>() -
-							vertices.row(faces(i, 0)).template cast<Scalar>())
+				vertices.row(faces(i, 0)).template cast<Scalar>())
 								   .eval();
 		const auto second = (vertices.row(faces(i, 2)).template cast<Scalar>() -
-							 vertices.row(faces(i, 0)).template cast<Scalar>())
+				vertices.row(faces(i, 0)).template cast<Scalar>())
 									.eval();
 		if (first.cross(second).cwiseAbs().maxCoeff() == 0) {
 			return 0;
@@ -118,7 +119,7 @@ void weld_output(Eigen::MatrixX3d &vertices, Eigen::MatrixX3i &faces, MeshUtils:
 
 inline bool ConvexSource::prepare() {
 	if (vertices.rows() < 4 || faces.rows() < 4 || !vertices.allFinite() ||
-		faces.minCoeff() < 0 || faces.maxCoeff() >= vertices.rows()) {
+			faces.minCoeff() < 0 || faces.maxCoeff() >= vertices.rows()) {
 		return false;
 	}
 	scale = (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff()).norm();
@@ -161,6 +162,22 @@ inline bool ConvexSource::contains(const Eigen::RowVector3d &point) const {
 	return true;
 }
 
+inline Eigen::RowVector3d ConvexSource::impact_normal(const Eigen::RowVector3d &point) const {
+	// Use the nearest supporting plane inside the source and the most
+	// violated plane outside it. At an edge either adjacent face is valid.
+	double largest_distance = -std::numeric_limits<double>::infinity();
+	Eigen::RowVector3d outward = face_normals.row(0).normalized();
+	for (Eigen::Index i = 0; i < faces.rows(); ++i) {
+		const Eigen::RowVector3d normal = face_normals.row(i).normalized();
+		const double distance = (point - vertices.row(faces(i, 0))).dot(normal);
+		if (distance > largest_distance) {
+			largest_distance = distance;
+			outward = normal;
+		}
+	}
+	return outward;
+}
+
 inline Eigen::RowVector3d ConvexSource::sample(std::mt19937_64 &random) const {
 	std::uniform_real_distribution<double> unit;
 	const double target = unit(random) * cumulative_volumes.back();
@@ -180,12 +197,18 @@ inline std::vector<Eigen::RowVector3d> sample_seeds(const ConvexSource &source, 
 	seeds.reserve(count);
 	const double falloff_radius = impact.radius * source.scale;
 	const double min_distance_squared = 64 * source.tolerance * source.tolerance;
+	Eigen::RowVector3d outward = Eigen::RowVector3d::Zero();
+	if (impact.focus > 0) {
+		outward = source.impact_normal(impact.contact);
+	}
 	for (int attempt = 0; attempt < count * 16 && seeds.size() < size_t(count); ++attempt) {
 		Eigen::RowVector3d candidate = source.sample(random);
 		if (impact.focus > 0 && unit(random) < impact.focus) {
 			// Keep the uniform candidate if none of the focused draws pass.
 			for (int i = 0; i < 32; ++i) {
-				const Eigen::RowVector3d offset{ normal(random), normal(random), normal(random) };
+				Eigen::RowVector3d offset{ normal(random), normal(random), normal(random) };
+				// Reflect the outward component to get a half-normal depth.
+				offset -= 2.0 * std::max(0.0, offset.dot(outward)) * outward;
 				const Eigen::RowVector3d alternative = impact.contact + falloff_radius * offset;
 				if (source.contains(alternative)) {
 					candidate = alternative;

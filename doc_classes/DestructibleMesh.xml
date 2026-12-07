@@ -15,7 +15,7 @@
 			<param index="0" name="seed_count" type="int" />
 			<param index="1" name="random_seed" type="int" default="0" />
 			<description>
-				Samples [param seed_count] interior points and returns the corresponding capped Voronoi cells as meshes in source-local coordinates. The node must be ready and the source must be a closed, outward-wound convex mesh. The caller is responsible for providing a convex source. Accepts 1 to 128 seeds. Reusing [param random_seed] and the same source and settings reproduces the pattern on the same build. A cell that fails closure with the selected [member cap_triangulation] can retry with Delaunay. Returns an empty array if fracture fails. Leaves the displayed mesh unchanged.
+				Samples [param seed_count] interior points and returns the corresponding capped Voronoi cells as meshes in source-local coordinates. The node must be ready and the source must be a closed, outward-wound convex mesh. The caller is responsible for providing a convex source. Accepts 1 to 128 seeds. Reusing [param random_seed] and the same source and settings reproduces the pattern on the same build. A cell that fails clipping, capping, or mesh validation with the selected [member cap_triangulation] can retry with Delaunay. Cells that still fail are skipped with a warning, so the returned array can contain fewer meshes than [param seed_count]. A volume mismatch for a complete set produces a warning and returns the meshes. Leaves the displayed mesh unchanged.
 			</description>
 		</method>
 		<method name="fracture_at" qualifiers="const">
@@ -26,7 +26,7 @@
 			<param index="3" name="seed_count" type="int" />
 			<param index="4" name="random_seed" type="int" default="0" />
 			<description>
-				Returns capped Voronoi meshes in source-local coordinates, as in [method fracture]. Focused seeds are drawn from a Gaussian centered on the impact point, with points outside the mesh rejected. Set [member impact_radius] to change the spread. The [param world_direction] and [param force] arguments are retained for compatibility. Pass a finite, nonzero direction and a finite, nonnegative force. Set [member impact_focus] to zero for the same result as [method fracture] with the same seed.
+				Returns capped Voronoi meshes in source-local coordinates, as in [method fracture]. Focused seeds are drawn from an inward half-Gaussian centered on the impact point. The nearest supporting plane defines the inward side for contacts inside the mesh. For outside contacts, the supporting plane with the greatest outward signed distance is used. Candidates outside the mesh are rejected. Set [member impact_radius] to change the spread. The [param world_direction] and [param force] arguments are retained for compatibility. Pass a finite, nonzero direction and a finite, nonnegative force. Set [member impact_focus] to zero for the same result as [method fracture] with the same seed.
 			</description>
 		</method>
 		<method name="shatter">
@@ -37,7 +37,7 @@
 			<param index="3" name="seed_count" type="int" />
 			<param index="4" name="random_seed" type="int" default="0" />
 			<description>
-				Generates impact-driven fragments as in [method fracture_at] and adds them as sibling rigid bodies with convex collision shapes. The source hides after a successful spawn. Force sets the initial fragment speed along the impact direction. The bodies use Godot's default mass and collision detection settings. Zero force leaves gravity and contacts to drive motion. Disable any separate collider for the intact object. To reuse the source, free the returned bodies and show the source again.
+				Generates impact-driven fragments as in [method fracture_at] and adds them as sibling rigid bodies with convex collision shapes. The source hides when at least one fragment is spawned. Force sets the initial fragment speed along the impact direction. The bodies use Godot's default mass and collision detection settings. Zero force leaves gravity and contacts to drive motion. Disable any separate collider for the intact object. To reuse the source, free the returned bodies and show the source again.
 			</description>
 		</method>
 		<method name="update_cut">

@@ -16,9 +16,9 @@ void DestructibleMesh::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("update_cuts", "planes"), &DestructibleMesh::update_cuts);
 	ClassDB::bind_method(D_METHOD("fracture", "seed_count", "random_seed"), &DestructibleMesh::fracture, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("fracture_at", "world_position", "world_direction", "force", "seed_count", "random_seed"),
-						 &DestructibleMesh::fracture_at, DEFVAL(0));
+			&DestructibleMesh::fracture_at, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("shatter", "world_position", "world_direction", "force", "seed_count", "random_seed"),
-						 &DestructibleMesh::shatter, DEFVAL(0));
+			&DestructibleMesh::shatter, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("set_impact_focus", "focus"), &DestructibleMesh::set_impact_focus);
 	ClassDB::bind_method(D_METHOD("get_impact_focus"), &DestructibleMesh::get_impact_focus);
 	ClassDB::bind_method(D_METHOD("set_impact_radius", "radius"), &DestructibleMesh::set_impact_radius);
@@ -33,15 +33,15 @@ void DestructibleMesh::_bind_methods() {
 	BIND_ENUM_CONSTANT(CAP_EAR_CLIPPING);
 	BIND_ENUM_CONSTANT(CAP_TRIANGLE_FAN);
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "cap_triangulation", PROPERTY_HINT_ENUM, "Delaunay,Ear Clipping,Triangle Fan"),
-				 "set_cap_triangulation", "get_cap_triangulation");
+			"set_cap_triangulation", "get_cap_triangulation");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "use_delaunay_caps", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NONE),
-				 "set_use_delaunay_caps", "get_use_delaunay_caps");
+			"set_use_delaunay_caps", "get_use_delaunay_caps");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "impact_focus", PROPERTY_HINT_RANGE, "0,1,0.01"),
-				 "set_impact_focus", "get_impact_focus");
+			"set_impact_focus", "get_impact_focus");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "impact_radius", PROPERTY_HINT_RANGE, "0.01,1,0.01"),
-				 "set_impact_radius", "get_impact_radius");
+			"set_impact_radius", "get_impact_radius");
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "interior_material", PROPERTY_HINT_RESOURCE_TYPE, "Material"),
-				 "set_interior_material", "get_interior_material");
+			"set_interior_material", "get_interior_material");
 }
 
 void DestructibleMesh::set_cap_triangulation(CapTriangulationMode p_mode) {
@@ -155,9 +155,9 @@ void DestructibleMesh::update_cuts(const TypedArray<Plane> &p_planes) {
 }
 
 void DestructibleMesh::clip_with_plane(const Plane &p_plane, const Transform3D &p_transform,
-									   const Eigen::MatrixX3d &p_vertices, const Eigen::MatrixX3i &p_faces,
-									   const MeshUtils::Attributes &p_attributes, Eigen::MatrixX3d &r_vertices,
-									   Eigen::MatrixX3i &r_faces, MeshUtils::Attributes &r_attributes) const {
+		const Eigen::MatrixX3d &p_vertices, const Eigen::MatrixX3i &p_faces,
+		const MeshUtils::Attributes &p_attributes, Eigen::MatrixX3d &r_vertices,
+		Eigen::MatrixX3i &r_faces, MeshUtils::Attributes &r_attributes) const {
 	// Substitute world_position = basis * local_position + origin into n.dot(world_position) = d.
 	const Vector3 local_normal = p_transform.basis.xform_inv(p_plane.normal);
 	const Eigen::RowVector3d normal(local_normal.x, local_normal.y, local_normal.z);
@@ -168,7 +168,7 @@ void DestructibleMesh::clip_with_plane(const Plane &p_plane, const Transform3D &
 	}
 
 	MeshUtils::cut_mesh_with_plane(p_vertices, p_faces, position, normal, r_vertices, r_faces,
-								   get_cap_strategy(), &p_attributes, &r_attributes);
+			get_cap_strategy(), &p_attributes, &r_attributes);
 }
 
 const CapStrategy &DestructibleMesh::get_cap_strategy() const {
@@ -185,12 +185,12 @@ TypedArray<ArrayMesh> DestructibleMesh::fracture(int p_seed_count, int64_t p_ran
 }
 
 TypedArray<ArrayMesh> DestructibleMesh::fracture_at(const Vector3 &p_world_position,
-													const Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed) const {
+		const Vector3 &p_world_direction, double p_force, int p_seed_count, int64_t p_random_seed) const {
 	const TypedArray<ArrayMesh> empty;
 	ERR_FAIL_COND_V_MSG(!is_inside_tree(), empty, "The fracture source must be inside the scene tree.");
 	ERR_FAIL_COND_V_MSG(!p_world_position.is_finite() || !p_world_direction.is_finite() || p_world_direction == Vector3() ||
-								!std::isfinite(p_force) || p_force < 0,
-						empty, "An impact requires a finite position, nonzero direction and nonnegative force.");
+					!std::isfinite(p_force) || p_force < 0,
+			empty, "An impact requires a finite position, nonzero direction and nonnegative force.");
 	const Transform3D transform = get_global_transform();
 	ERR_FAIL_COND_V_MSG(!transform.is_finite() || transform.basis.determinant() == 0, empty, "The fracture source transform must be invertible.");
 	const Transform3D inverse = transform.affine_inverse();
@@ -203,7 +203,7 @@ TypedArray<ArrayMesh> DestructibleMesh::fracture_at(const Vector3 &p_world_posit
 }
 
 TypedArray<ArrayMesh> DestructibleMesh::fracture_with_pattern(int p_seed_count, int64_t p_random_seed,
-															  const ImpactPattern &p_pattern) const {
+		const ImpactPattern &p_pattern) const {
 	TypedArray<ArrayMesh> fragments;
 	ERR_FAIL_COND_V_MSG(p_seed_count < 1 || p_seed_count > 128, fragments, "Seed count must be between 1 and 128.");
 	ConvexSource source(original_V, original_F);
@@ -247,8 +247,8 @@ TypedArray<ArrayMesh> DestructibleMesh::fracture_with_pattern(int p_seed_count, 
 					continue;
 				}
 				if (!MeshUtils::cut_mesh_with_plane(vertices, faces, midpoint, normal, next_vertices, next_faces,
-													strategy, &face_attributes, &next_attributes, source.tolerance) ||
-					next_faces.rows() == 0) {
+							strategy, &face_attributes, &next_attributes, source.tolerance) ||
+						next_faces.rows() == 0) {
 					return 0.0;
 				}
 				vertices.swap(next_vertices);
@@ -259,16 +259,22 @@ TypedArray<ArrayMesh> DestructibleMesh::fracture_with_pattern(int p_seed_count, 
 			weld_output<real_t>(vertices, faces, &face_attributes);
 			return closed_volume<real_t>(vertices, faces);
 		};
-		double fragment_volume = build_cell(get_cap_strategy());
-		if (fragment_volume <= 0 && cap_triangulation != CAP_DELAUNAY) {
+		double volume = build_cell(get_cap_strategy());
+		if (!(volume > 0) && cap_triangulation != CAP_DELAUNAY) {
 			// A different choice of intermediate cap diagonals can avoid slivers.
-			fragment_volume = build_cell(delaunay_cap);
+			volume = build_cell(delaunay_cap);
 		}
-		ERR_FAIL_COND_V_MSG(!(fragment_volume > 0), TypedArray<ArrayMesh>(), "A Voronoi cell failed to produce a closed fragment.");
-		total_volume += fragment_volume;
+		if (!(volume > 0)) {
+			continue;
+		}
+		total_volume += volume;
 		fragments.append(MeshUtils::toArrayMesh(vertices, faces, &face_attributes, source_mesh, interior_material));
 	}
-	ERR_FAIL_COND_V_MSG(std::abs(total_volume - source.volume) > source.volume * 1e-5,
-						TypedArray<ArrayMesh>(), "Voronoi fragments did not conserve the source volume.");
+	const int64_t skipped = p_seed_count - fragments.size();
+	if (skipped > 0) {
+		WARN_PRINT("Voronoi fracture skipped " + String::num_int64(skipped) + " of " + String::num_int64(p_seed_count) + " cells that failed clipping or mesh validation.");
+	} else if (std::abs(total_volume - source.volume) > source.volume * 1e-5) {
+		WARN_PRINT("Voronoi fragments did not conserve the source volume.");
+	}
 	return fragments;
 }
